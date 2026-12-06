@@ -1,0 +1,39 @@
+@model CampusEvents.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Login";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<section class="content-section">
+    <h1>Sign in</h1>
+    <p>Access your Campus Events account.</p>
+
+    <form asp-action="Login" asp-route-returnUrl="@returnUrl" method="post">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <div class="form-group">
+            <label asp-for="Email"></label>
+            <input asp-for="Email" autocomplete="username" />
+            <span asp-validation-for="Email"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Password"></label>
+            <input asp-for="Password" autocomplete="current-password" />
+            <span asp-validation-for="Password"></span>
+        </div>
+
+        <div class="form-group">
+            <input asp-for="RememberMe" />
+            <label asp-for="RememberMe"></label>
+        </div>
+
+        <button type="submit">Sign in</button>
+    </form>
+
+    <p>
+        Don't have an account?
+        <a asp-action="Register" asp-route-returnUrl="@returnUrl">Register</a>
+    </p>
+</section>

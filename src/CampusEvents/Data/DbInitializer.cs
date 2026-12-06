@@ -1,5 +1,6 @@
 
 using CampusEvents.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusEvents.Data;
@@ -8,20 +9,62 @@ public static class DbInitializer
 {
 	private const string OrganizerId = "seed-organizer-001";
 
-	public static async Task SeedAsync(ApplicationDbContext context, TimeProvider timeProvider)
+	public static async Task SeedAsync(
+			ApplicationDbContext context,
+			UserManager<ApplicationUser> userManager,
+			RoleManager<IdentityRole> roleManager,
+			TimeProvider timeProvider)
 	{
-		// Seed independently: an unrelated Event must not suppress missing classroom records.
-		var organizer = await context.Users.SingleOrDefaultAsync(user => user.Id == OrganizerId);
+		await EnsureRoleAsync(roleManager, "Organizer");
+		await EnsureRoleAsync(roleManager, "Administrator");
+
+		var organizer = await userManager.FindByIdAsync(OrganizerId);
+
 		if (organizer is null)
 		{
-			organizer = new ApplicationUser { Id = OrganizerId, DisplayName = "Campus Events Office" };
-			context.Users.Add(organizer);
+			organizer = new ApplicationUser
+			{
+				Id = OrganizerId,
+				UserName = OrganizerId,
+				Email = "organizer@campusevents.local",
+				DisplayName = "Campus Events Office",
+				EmailConfirmed = true,
+				SecurityStamp = Guid.NewGuid().ToString()
+			};
+
+			var createResult = await userManager.CreateAsync(organizer);
+			EnsureSuccess(createResult, "creating the seeded organizer");
+		}
+		else
+		{
+			organizer.UserName = OrganizerId;
+			organizer.Email = "organizer@campusevents.local";
+			organizer.DisplayName = "Campus Events Office";
+			organizer.EmailConfirmed = true;
+
+			if (string.IsNullOrWhiteSpace(organizer.SecurityStamp))
+			{
+				organizer.SecurityStamp = Guid.NewGuid().ToString();
+			}
+
+			var updateResult = await userManager.UpdateAsync(organizer);
+			EnsureSuccess(updateResult, "updating the seeded organizer");
+		}
+
+		if (!await userManager.IsInRoleAsync(organizer, "Organizer"))
+		{
+			var roleResult = await userManager.AddToRoleAsync(organizer, "Organizer");
+			EnsureSuccess(roleResult, "assigning the Organizer role");
 		}
 
 		async Task<Category> EnsureCategoryAsync(string name)
 		{
-			var existing = await context.Categories.SingleOrDefaultAsync(category => category.Name == name);
-			if (existing is not null) return existing;
+			var existing = await context.Categories
+					.SingleOrDefaultAsync(category => category.Name == name);
+
+			if (existing is not null)
+				return existing;
+
 			var category = new Category { Name = name };
 			context.Categories.Add(category);
 			return category;
@@ -30,6 +73,7 @@ public static class DbInitializer
 		var academic = await EnsureCategoryAsync("Academic");
 		var social = await EnsureCategoryAsync("Social");
 		var career = await EnsureCategoryAsync("Career");
+
 		await context.SaveChangesAsync();
 
 		var createdAt = timeProvider.GetLocalNow().DateTime;
@@ -110,19 +154,47 @@ public static class DbInitializer
 						}
 				};
 
-		// These titles are stable identifiers for the Development sample dataset,
-		// not uniqueness requirements on Event titles created by real users.
-		var existingTitles = (await context.Events.AsNoTracking()
+		var existingTitles = (await context.Events
+				.AsNoTracking()
 				.Where(item => item.OrganizerId == OrganizerId)
 				.Select(item => item.Title)
-				.ToListAsync()).ToHashSet(StringComparer.Ordinal);
+				.ToListAsync())
+				.ToHashSet(StringComparer.Ordinal);
 
-		var missingEvents = events.Where(item => !existingTitles.Contains(item.Title)).ToList();
+		var missingEvents = events
+				.Where(item => !existingTitles.Contains(item.Title))
+				.ToList();
 
 		if (missingEvents.Count > 0)
 		{
 			context.Events.AddRange(missingEvents);
 			await context.SaveChangesAsync();
 		}
+	}
+
+	private static async Task EnsureRoleAsync(
+			RoleManager<IdentityRole> roleManager,
+			string roleName)
+	{
+		if (await roleManager.RoleExistsAsync(roleName))
+			return;
+
+		var result = await roleManager.CreateAsync(new IdentityRole(roleName));
+		EnsureSuccess(result, $"creating the {roleName} role");
+	}
+
+	private static void EnsureSuccess(
+			IdentityResult result,
+			string operation)
+	{
+		if (result.Succeeded)
+			return;
+
+		var errors = string.Join(
+				"; ",
+				result.Errors.Select(error => $"{error.Code}: {error.Description}"));
+
+		throw new InvalidOperationException(
+				$"Identity failed while {operation}: {errors}");
 	}
 }

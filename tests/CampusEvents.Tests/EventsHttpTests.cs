@@ -317,6 +317,10 @@ internal sealed class EventsHttpApplicationFactory
 
         builder.ConfigureServices(services =>
         {
+            services.AddControllersWithViews()
+                .AddApplicationPart(
+                    typeof(TestOnlyAuthorizationController).Assembly);
+
             services.RemoveAll<ApplicationDbContext>();
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
             services.RemoveAll<TimeProvider>();

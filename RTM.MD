@@ -1,8 +1,8 @@
-﻿# Requirements Traceability Matrix (RTM)
+# Requirements Traceability Matrix (RTM)
 
 **Project:** Campus Events Management System (CEMS)
 **SRS Version:** 1.4.0
-**Lessons:** 01, 02, and 03
+**Lessons:** 01, 02, 03, and 04
 **Status:** In Progress
 **Last Updated:** December 6, 2026
 
@@ -23,6 +23,14 @@
 | SRS 9.2 | Development sample data | DbInitializer with three categories, five events and one organizer | IMPLEMENTED - VERIFIED |
 | SRS 9.2 | Automated testing | xUnit controller tests and HTTP integration tests using WebApplicationFactory | IMPLEMENTED - VERIFIED |
 | SRS 9.2 | Database migrations | InitialCemsCatalog migration successfully applied | IMPLEMENTED - VERIFIED |
+| Authentication | User registration and account creation | AccountController, RegisterViewModel and Register Razor View | IMPLEMENTED - VERIFIED |
+| Authentication | User login and logout | SignInManager, AccountController and antiforgery-protected POST actions | IMPLEMENTED - VERIFIED |
+| Authentication | Password and account validation | ASP.NET Core Identity configuration, validation and lockout settings | IMPLEMENTED - VERIFIED |
+| Authentication | Safe return URL handling | Url.IsLocalUrl and LocalRedirect with /Events fallback | IMPLEMENTED - VERIFIED |
+| Authorization | Organizer and Administrator roles | Identity role configuration and DbInitializer role seeding | IMPLEMENTED - VERIFIED |
+| Authorization | Protected access and role restrictions | Authorize attributes and HTTP integration tests | IMPLEMENTED - VERIFIED |
+| Authorization | Access-denied handling | Identity cookie AccessDeniedPath and AccessDenied Razor View | IMPLEMENTED - VERIFIED |
+| Authentication | Identity database migration | AddIdentityAuthentication migration successfully applied to the main development database | IMPLEMENTED - VERIFIED |
 | FR-ADM-003 / UC-008 | Administrator event pagination | Deferred to the Administrator workflow | NOT IMPLEMENTED |
 
 ## Lesson 01 - MVC Foundation
@@ -67,32 +75,4 @@
 | Missing event | HTTP 404 and Event Not Found | Verified in browser | PASS |
 | Non-published event details | HTTP 404 and Event Not Found | Verified in browser | PASS |
 | Pagination page sizes | Only 10, 25 and 50 accepted | Covered by automated controller tests | PASS |
-| Page normalization | Missing, invalid and out-of-range pages normalized | Covered by automated controller tests | PASS |
-| Invalid page size | HTTP 400 returned | Covered by automated controller and HTTP tests | PASS |
-| HTTP integration tests | Requests execute against isolated SQL Server database | WebApplicationFactory tests passed | PASS |
-| No-match feedback | Clear message displayed when no events match | Covered by HTTP integration test | PASS |
-
-## Outstanding Work
-
-- Implement participant registration and cancellation workflows.
-- Implement authentication and role-based authorization.
-- Implement Organizer event management and registration visibility.
-- Implement Administrator category, Organizer access, and event management workflows.
-- Implement Administrator event pagination under FR-ADM-003 / UC-008.
-- Verify remaining validation, accessibility, concurrency, and security requirements.
-- Complete deployment and final acceptance testing.
-- Resolve the FR-SRH-008 clarification concerning direct Details access to previously Published Cancelled Events.
-
-## Notes
-
-- The public catalog displays only events with Published status and a future StartDateTime.
-- Event details are currently available only for Published events.
-- FR-SRH-008 requires direct Details access to previously Published Cancelled Events. Historical publication-state support and clarification are needed before changing the current behavior.
-- The development seed data is idempotent and runs only in the Development environment.
-- Event capacity currently represents configured capacity, not available seats.
-- Public pagination uses a default page size of 10 and supports 10, 25, and 50.
-- Public catalog ordering is deterministic by StartDateTime and then Id.
-- Automated integration tests use an isolated SQL Server test database.
-- Verification results reflect the local development environment.
-
-**Last Updated:** December 6, 2026
+| Page normalization | Missing, invalid and out-of-range pages normalized | Covered by
