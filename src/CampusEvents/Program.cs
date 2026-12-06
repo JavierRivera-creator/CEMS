@@ -7,11 +7,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-		?? throw new InvalidOperationException(
-				"Connection string 'DefaultConnection' was not found.");
+								?? throw new InvalidOperationException(
+																"Connection string 'DefaultConnection' was not found.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-		options.UseSqlServer(connectionString));
+								options.UseSqlServer(connectionString));
 
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
@@ -22,10 +22,10 @@ if (app.Environment.IsDevelopment())
 	using var scope = app.Services.CreateScope();
 
 	var context = scope.ServiceProvider
-			.GetRequiredService<ApplicationDbContext>();
+									.GetRequiredService<ApplicationDbContext>();
 
 	var timeProvider = scope.ServiceProvider
-			.GetRequiredService<TimeProvider>();
+									.GetRequiredService<TimeProvider>();
 
 	await DbInitializer.SeedAsync(context, timeProvider);
 }
@@ -46,8 +46,12 @@ app.UseAuthorization();
 app.MapStaticAssets();
 
 app.MapControllerRoute(
-		name: "default",
-		pattern: "{controller=Home}/{action=Index}/{id?}")
-		.WithStaticAssets();
+								name: "default",
+								pattern: "{controller=Home}/{action=Index}/{id?}")
+								.WithStaticAssets();
 
 app.Run();
+
+public partial class Program
+{
+}
