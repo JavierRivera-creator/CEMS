@@ -2,90 +2,93 @@
 <html lang="en">
 
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CampusEvents</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>@ViewData["Title"] - CampusEvents</title>
 
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/CampusEvents.styles.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/CampusEvents.styles.css" asp-append-version="true" />
 </head>
 
 <body>
-    <div class="site-shell">
-        <header class="site-header">
-            <a class="site-brand" asp-controller="Home" asp-action="Index">
-                Campus Events Management System
-            </a>
+	<div class="site-shell">
+		<header class="site-header">
+			<a class="site-brand" asp-controller="Home" asp-action="Index">
+				Campus Events Management System
+			</a>
 
-            <nav aria-label="Primary navigation">
-                <ul class="site-nav">
-                    <li>
-                        <a class="site-nav-link" asp-controller="Home" asp-action="Index">
-                            Home
-                        </a>
-                    </li>
-                    <li>
-                        <a class="site-nav-link" asp-controller="Events" asp-action="Index">
-                            Events
-                        </a>
-                    </li>
-                    <li>
-                        <a class="site-nav-link" asp-controller="Home" asp-action="Privacy">
-                            Privacy
-                        </a>
-                    </li>
+			<nav aria-label="Primary navigation">
+				<ul class="site-nav">
+					<li>
+						<a class="site-nav-link" asp-controller="Home" asp-action="Index">
+							Home
+						</a>
+					</li>
+					<li>
+						<a class="site-nav-link" asp-controller="Events" asp-action="Index">
+							Events
+						</a>
+					</li>
+					<li>
+						<a class="site-nav-link" asp-controller="Home" asp-action="Privacy">
+							Privacy
+						</a>
+					</li>
 
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <li>
-                            <span class="site-nav-link">
-                                Hello, @User.Identity.Name
-                            </span>
-                        </li>
-                        <li>
-                            <form asp-controller="Account"
-                                  asp-action="Logout"
-                                  method="post">
-                                <button type="submit" class="site-nav-link">
-                                    Logout
-                                </button>
-                            </form>
-                        </li>
-                    }
-                    else
-                    {
-                        <li>
-                            <a class="site-nav-link"
-                               asp-controller="Account"
-                               asp-action="Login">
-                                Login
-                            </a>
-                        </li>
-                        <li>
-                            <a class="site-nav-link"
-                               asp-controller="Account"
-                               asp-action="Register">
-                                Register
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </nav>
-        </header>
+					@if (User.Identity?.IsAuthenticated == true)
+					{
+						@if (User.IsInRole(RoleNames.Organizer))
+						{
+							<li>
+								<a class="site-nav-link" asp-controller="Events" asp-action="Manage">
+									Organizer Events
+								</a>
+							</li>
+						}
 
-        <main id="main-content">
-            @RenderBody()
-        </main>
+						<li>
+							<span class="site-nav-link">
+								Hello, @User.Identity.Name
+							</span>
+						</li>
+						<li>
+							<form asp-controller="Account" asp-action="Logout" method="post">
+								<button type="submit" class="site-nav-link">
+									Logout
+								</button>
+							</form>
+						</li>
+					}
+					else
+					{
+						<li>
+							<a class="site-nav-link" asp-controller="Account" asp-action="Login">
+								Login
+							</a>
+						</li>
+						<li>
+							<a class="site-nav-link" asp-controller="Account" asp-action="Register">
+								Register
+							</a>
+						</li>
+					}
+				</ul>
+			</nav>
+		</header>
 
-        <footer class="site-footer">
-            <p>
-                &copy; 2026 - CampusEvents -
-                <a asp-controller="Home" asp-action="Privacy">
-                    Privacy
-                </a>
-            </p>
-        </footer>
-    </div>
+		<main id="main-content">
+			@RenderBody()
+		</main>
+
+		<footer class="site-footer">
+			<p>
+				&copy; 2026 - CampusEvents -
+				<a asp-controller="Home" asp-action="Privacy">
+					Privacy
+				</a>
+			</p>
+		</footer>
+	</div>
 </body>
 
 </html>

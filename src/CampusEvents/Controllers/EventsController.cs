@@ -1,9 +1,13 @@
 
 using CampusEvents.Data;
 using CampusEvents.Models;
+using CampusEvents.Security;
 using CampusEvents.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusEvents.Controllers;
@@ -12,133 +16,132 @@ public class EventsController : Controller
 {
     private const int DefaultPageSize = 10;
 
-private static readonly int[] AllowedPageSizes = { 10, 25, 50 };
+    private static readonly int[] AllowedPageSizes = { 10, 25, 50 };
 
     private readonly ILogger<EventsController> _logger;
     private readonly ApplicationDbContext _context;
     private readonly TimeProvider _timeProvider;
+    private readonly UserManager<ApplicationUser> _userManager;
 
     public EventsController(
         ILogger<EventsController> logger,
         ApplicationDbContext context,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        UserManager<ApplicationUser> userManager)
     {
         _logger = logger;
         _context = context;
         _timeProvider = timeProvider;
+        _userManager = userManager;
     }
 
-public async Task<IActionResult> Index(
-    string? search,
-    int? categoryId,
-    int? page = null,
-    int? pageSize = null)
-{
-    _logger.LogInformation("Loading Published upcoming CEMS events.");
-
-    // Reject explicitly supplied invalid page sizes.
-    if (Request.Query.ContainsKey(nameof(pageSize)) &&
-        (!pageSize.HasValue || !AllowedPageSizes.Contains(pageSize.Value)))
+    public async Task<IActionResult> Index(
+        string? search,
+        int? categoryId,
+        int? page = null,
+        int? pageSize = null)
     {
-        Response.StatusCode = StatusCodes.Status400BadRequest;
+        _logger.LogInformation("Loading Published upcoming CEMS events.");
 
-        return View("BadRequest", new ErrorPageViewModel
+        if (Request.Query.ContainsKey(nameof(pageSize)) &&
+            (!pageSize.HasValue || !AllowedPageSizes.Contains(pageSize.Value)))
         {
-            Title = "Invalid Page Size",
-            Message = "Choose a page size of 10, 25, or 50.",
-            ReturnUrl = Url.Action(nameof(Index)),
-            ReturnLabel = "Return to Events"
-        });
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+
+            return View("BadRequest", new ErrorPageViewModel
+            {
+                Title = "Invalid Page Size",
+                Message = "Choose a page size of 10, 25, or 50.",
+                ReturnUrl = Url.Action(nameof(Index)),
+                ReturnLabel = "Return to Events"
+            });
+        }
+
+        var selectedPageSize = pageSize ?? DefaultPageSize;
+
+        var now = _timeProvider.GetLocalNow().DateTime;
+
+        var query = _context.Events
+            .AsNoTracking()
+            .Include(eventItem => eventItem.Category)
+            .Where(eventItem =>
+                eventItem.Status == EventStatus.Published &&
+                eventItem.StartDateTime > now);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var searchTerm = search.Trim();
+
+            query = query.Where(eventItem =>
+                eventItem.Title.Contains(searchTerm) ||
+                eventItem.Location.Contains(searchTerm));
+        }
+
+        if (categoryId.HasValue)
+        {
+            query = query.Where(eventItem =>
+                eventItem.CategoryId == categoryId.Value);
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var totalPages = (int)Math.Ceiling(
+            totalCount / (double)selectedPageSize);
+
+        var currentPage = page.GetValueOrDefault(1);
+
+        if (currentPage < 1)
+        {
+            currentPage = 1;
+        }
+
+        if (totalPages > 0 && currentPage > totalPages)
+        {
+            currentPage = totalPages;
+        }
+
+        if (totalPages == 0)
+        {
+            currentPage = 1;
+        }
+
+        var events = await query
+            .OrderBy(eventItem => eventItem.StartDateTime)
+            .ThenBy(eventItem => eventItem.Id)
+            .Skip((currentPage - 1) * selectedPageSize)
+            .Take(selectedPageSize)
+            .ToListAsync();
+
+        var categories = await _context.Categories
+            .AsNoTracking()
+            .OrderBy(category => category.Name)
+            .ToListAsync();
+
+        var firstResult = totalCount == 0
+            ? 0
+            : ((currentPage - 1) * selectedPageSize) + 1;
+
+        var lastResult = totalCount == 0
+            ? 0
+            : firstResult + events.Count - 1;
+
+        var viewModel = new EventSearchViewModel
+        {
+            Events = events,
+            Categories = categories,
+            Search = search,
+            CategoryId = categoryId,
+            CurrentPage = currentPage,
+            PageSize = selectedPageSize,
+            PageSizeOptions = AllowedPageSizes,
+            TotalCount = totalCount,
+            TotalPages = totalPages,
+            FirstResult = firstResult,
+            LastResult = lastResult
+        };
+
+        return View(viewModel);
     }
-
-    var selectedPageSize = pageSize ?? DefaultPageSize;
-
-    var now = _timeProvider.GetLocalNow().DateTime;
-
-    var query = _context.Events
-        .AsNoTracking()
-        .Include(eventItem => eventItem.Category)
-        .Where(eventItem =>
-            eventItem.Status == EventStatus.Published &&
-            eventItem.StartDateTime > now);
-
-    if (!string.IsNullOrWhiteSpace(search))
-    {
-        var searchTerm = search.Trim();
-
-        query = query.Where(eventItem =>
-            eventItem.Title.Contains(searchTerm) ||
-            eventItem.Location.Contains(searchTerm));
-    }
-
-    if (categoryId.HasValue)
-    {
-        query = query.Where(eventItem =>
-            eventItem.CategoryId == categoryId.Value);
-    }
-
-    // Count all matching records before pagination.
-    var totalCount = await query.CountAsync();
-
-    var totalPages = (int)Math.Ceiling(
-        totalCount / (double)selectedPageSize);
-
-    // Normalize invalid or out-of-range page numbers.
-    var currentPage = page.GetValueOrDefault(1);
-
-    if (currentPage < 1)
-    {
-        currentPage = 1;
-    }
-
-    if (totalPages > 0 && currentPage > totalPages)
-    {
-        currentPage = totalPages;
-    }
-
-    if (totalPages == 0)
-    {
-        currentPage = 1;
-    }
-
-    var events = await query
-        .OrderBy(eventItem => eventItem.StartDateTime)
-        .ThenBy(eventItem => eventItem.Id)
-        .Skip((currentPage - 1) * selectedPageSize)
-        .Take(selectedPageSize)
-        .ToListAsync();
-
-    var categories = await _context.Categories
-        .AsNoTracking()
-        .OrderBy(category => category.Name)
-        .ToListAsync();
-
-    // Calculate the visible result range.
-    var firstResult = totalCount == 0
-        ? 0
-        : ((currentPage - 1) * selectedPageSize) + 1;
-
-    var lastResult = totalCount == 0
-        ? 0
-        : firstResult + events.Count - 1;
-
-    var viewModel = new EventSearchViewModel
-    {
-        Events = events,
-        Categories = categories,
-        Search = search,
-        CategoryId = categoryId,
-        CurrentPage = currentPage,
-        PageSize = selectedPageSize,
-        PageSizeOptions = AllowedPageSizes,
-        TotalCount = totalCount,
-        TotalPages = totalPages,
-        FirstResult = firstResult,
-        LastResult = lastResult
-    };
-
-    return View(viewModel);
-}
 
     public async Task<IActionResult> Details(int id)
     {
@@ -158,6 +161,194 @@ public async Task<IActionResult> Index(
         }
 
         return View(eventItem);
+    }
+
+    [Authorize(Roles = RoleNames.Organizer)]
+    public async Task<IActionResult> Manage()
+    {
+        var organizer = await _userManager.GetUserAsync(User);
+
+        if (organizer is null)
+        {
+            return Challenge();
+        }
+
+        var events = await _context.Events
+            .AsNoTracking()
+            .Include(eventItem => eventItem.Category)
+            .Where(eventItem => eventItem.OrganizerId == organizer.Id)
+            .OrderBy(eventItem => eventItem.StartDateTime)
+            .ThenBy(eventItem => eventItem.Id)
+            .ToListAsync();
+
+        return View(events);
+    }
+
+    [Authorize(Roles = RoleNames.Organizer)]
+    public async Task<IActionResult> Create()
+    {
+        var model = new EventInputModel();
+
+        await PopulateCategoryOptionsAsync(model);
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = RoleNames.Organizer)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(EventInputModel model)
+    {
+        await ValidateCategoryAsync(model);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateCategoryOptionsAsync(model);
+
+            return View(model);
+        }
+
+        var organizer = await _userManager.GetUserAsync(User);
+
+        if (organizer is null)
+        {
+            return Challenge();
+        }
+
+        var eventItem = new Event
+        {
+            Title = model.Title.Trim(),
+            Description = model.Description.Trim(),
+            CategoryId = model.CategoryId!.Value,
+            Location = model.Location.Trim(),
+            StartDateTime = model.StartDateTime!.Value,
+            EndDateTime = model.EndDateTime!.Value,
+            Capacity = model.Capacity!.Value,
+            OrganizerId = organizer.Id,
+            Status = EventStatus.Draft,
+            CreatedAt = _timeProvider.GetLocalNow().DateTime
+        };
+
+        _context.Events.Add(eventItem);
+
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Manage));
+    }
+
+    [Authorize(Roles = RoleNames.Organizer)]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var organizer = await _userManager.GetUserAsync(User);
+
+        if (organizer is null)
+        {
+            return Challenge();
+        }
+
+        var eventItem = await _context.Events
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item =>
+                item.Id == id &&
+                item.OrganizerId == organizer.Id &&
+                item.Status == EventStatus.Draft);
+
+        if (eventItem is null)
+        {
+            return EventNotFound();
+        }
+
+        var model = new EventInputModel
+        {
+            Title = eventItem.Title,
+            Description = eventItem.Description,
+            CategoryId = eventItem.CategoryId,
+            Location = eventItem.Location,
+            StartDateTime = eventItem.StartDateTime,
+            EndDateTime = eventItem.EndDateTime,
+            Capacity = eventItem.Capacity
+        };
+
+        await PopulateCategoryOptionsAsync(model);
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = RoleNames.Organizer)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, EventInputModel model)
+    {
+        var organizer = await _userManager.GetUserAsync(User);
+
+        if (organizer is null)
+        {
+            return Challenge();
+        }
+
+        var eventItem = await _context.Events
+            .SingleOrDefaultAsync(item =>
+                item.Id == id &&
+                item.OrganizerId == organizer.Id &&
+                item.Status == EventStatus.Draft);
+
+        if (eventItem is null)
+        {
+            return EventNotFound();
+        }
+
+        await ValidateCategoryAsync(model);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateCategoryOptionsAsync(model);
+
+            return View(model);
+        }
+
+        eventItem.Title = model.Title.Trim();
+        eventItem.Description = model.Description.Trim();
+        eventItem.CategoryId = model.CategoryId!.Value;
+        eventItem.Location = model.Location.Trim();
+        eventItem.StartDateTime = model.StartDateTime!.Value;
+        eventItem.EndDateTime = model.EndDateTime!.Value;
+        eventItem.Capacity = model.Capacity!.Value;
+
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Manage));
+    }
+
+    private async Task PopulateCategoryOptionsAsync(EventInputModel model)
+    {
+        var categories = await _context.Categories
+            .AsNoTracking()
+            .OrderBy(category => category.Name)
+            .ToListAsync();
+
+        model.CategoryOptions = categories
+            .Select(category => new SelectListItem(
+                category.Name,
+                category.Id.ToString()))
+            .ToList();
+    }
+
+    private async Task ValidateCategoryAsync(EventInputModel model)
+    {
+        if (!model.CategoryId.HasValue || model.CategoryId.Value <= 0)
+        {
+            return;
+        }
+
+        var categoryExists = await _context.Categories
+            .AnyAsync(category => category.Id == model.CategoryId.Value);
+
+        if (!categoryExists)
+        {
+            ModelState.AddModelError(
+                nameof(model.CategoryId),
+                "Select an existing Category.");
+        }
     }
 
     private ViewResult EventNotFound()

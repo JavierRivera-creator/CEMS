@@ -1,0 +1,77 @@
+@model IReadOnlyList<CampusEvents.Models.Event>
+
+@{
+	ViewData["Title"] = "Organizer Events";
+}
+
+<section class="page-heading">
+	<div>
+		<h1>Organizer Events</h1>
+		<p>Manage your events and review their current status.</p>
+	</div>
+
+	<a class="button-link" asp-controller="Events" asp-action="Create">
+		Create Event
+	</a>
+</section>
+
+@if (Model.Count == 0)
+{
+	<p>You have not created any events yet.</p>
+}
+else
+{
+	<section class="event-management-list" aria-label="Your events">
+
+		@foreach (var eventItem in Model)
+		{
+			<article class="event-management-item">
+				<header>
+					<h2>@eventItem.Title</h2>
+					<p>
+						<strong>Status:</strong>
+						@eventItem.Status
+					</p>
+				</header>
+
+				<dl class="event-meta">
+					<div>
+						<dt>Category</dt>
+						<dd>@eventItem.Category.Name</dd>
+					</div>
+
+					<div>
+						<dt>Location</dt>
+						<dd>@eventItem.Location</dd>
+					</div>
+
+					<div>
+						<dt>Starts</dt>
+						<dd>
+							@eventItem.StartDateTime.ToString("g")
+						</dd>
+					</div>
+
+					<div>
+						<dt>Ends</dt>
+						<dd>
+							@eventItem.EndDateTime.ToString("g")
+						</dd>
+					</div>
+
+					<div>
+						<dt>Capacity</dt>
+						<dd>@eventItem.Capacity</dd>
+					</div>
+				</dl>
+
+				@if (eventItem.Status == EventStatus.Draft)
+				{
+					<a asp-controller="Events" asp-action="Edit" asp-route-id="@eventItem.Id">
+						Edit Draft
+					</a>
+				}
+			</article>
+		}
+	</section>
+}

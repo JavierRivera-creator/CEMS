@@ -1,0 +1,78 @@
+@model CampusEvents.ViewModels.EventInputModel
+
+@{
+	ViewData["Title"] = "Create Event";
+}
+
+<section class="page-heading">
+	<div>
+		<h1>Create Event</h1>
+		<p>Complete the information to save your event as a Draft.</p>
+	</div>
+</section>
+
+<form asp-controller="Events" asp-action="Create" method="post" class="event-form">
+
+	<div asp-validation-summary="All" class="validation-summary" role="alert">
+	</div>
+
+	<div class="form-group">
+		<label asp-for="Title"></label>
+		<input asp-for="Title" />
+		<span asp-validation-for="Title" class="field-validation">
+		</span>
+	</div>
+
+	<div class="form-group">
+		<label asp-for="Description"></label>
+		<textarea asp-for="Description" class="event-description">
+        </textarea>
+		<span asp-validation-for="Description" class="field-validation">
+		</span>
+	</div>
+
+	<div class="form-group">
+		<label asp-for="CategoryId"></label>
+		<select asp-for="CategoryId" asp-items="Model.CategoryOptions">
+			<option value="">Select a Category</option>
+		</select>
+		<span asp-validation-for="CategoryId" class="field-validation">
+		</span>
+	</div>
+
+	<div class="form-group">
+		<label asp-for="Location"></label>
+		<input asp-for="Location" />
+		<span asp-validation-for="Location" class="field-validation">
+		</span>
+	</div>
+
+	<div class="form-group">
+		<label asp-for="StartDateTime"></label>
+		<input asp-for="StartDateTime" type="datetime-local" />
+		<span asp-validation-for="StartDateTime" class="field-validation">
+		</span>
+	</div>
+
+	<div class="form-group">
+		<label asp-for="EndDateTime"></label>
+		<input asp-for="EndDateTime" type="datetime-local" />
+		<span asp-validation-for="EndDateTime" class="field-validation">
+		</span>
+	</div>
+
+	<div class="form-group">
+		<label asp-for="Capacity"></label>
+		<input asp-for="Capacity" type="number" min="1" />
+		<span asp-validation-for="Capacity" class="field-validation">
+		</span>
+	</div>
+
+	<div class="form-actions">
+		<button type="submit">Save Draft</button>
+
+		<a asp-controller="Events" asp-action="Manage">
+			Cancel
+		</a>
+	</div>
+</form>

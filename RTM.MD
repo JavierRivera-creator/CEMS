@@ -2,7 +2,7 @@
 
 **Project:** Campus Events Management System (CEMS)
 **SRS Version:** 1.4.0
-**Lessons:** 01, 02, 03, and 04
+**Lessons:** 01, 02, 03, 04, and 05
 **Status:** In Progress
 **Last Updated:** December 6, 2026
 
@@ -23,14 +23,9 @@
 | SRS 9.2 | Development sample data | DbInitializer with three categories, five events and one organizer | IMPLEMENTED - VERIFIED |
 | SRS 9.2 | Automated testing | xUnit controller tests and HTTP integration tests using WebApplicationFactory | IMPLEMENTED - VERIFIED |
 | SRS 9.2 | Database migrations | InitialCemsCatalog migration successfully applied | IMPLEMENTED - VERIFIED |
-| Authentication | User registration and account creation | AccountController, RegisterViewModel and Register Razor View | IMPLEMENTED - VERIFIED |
-| Authentication | User login and logout | SignInManager, AccountController and antiforgery-protected POST actions | IMPLEMENTED - VERIFIED |
-| Authentication | Password and account validation | ASP.NET Core Identity configuration, validation and lockout settings | IMPLEMENTED - VERIFIED |
-| Authentication | Safe return URL handling | Url.IsLocalUrl and LocalRedirect with /Events fallback | IMPLEMENTED - VERIFIED |
-| Authorization | Organizer and Administrator roles | Identity role configuration and DbInitializer role seeding | IMPLEMENTED - VERIFIED |
-| Authorization | Protected access and role restrictions | Authorize attributes and HTTP integration tests | IMPLEMENTED - VERIFIED |
-| Authorization | Access-denied handling | Identity cookie AccessDeniedPath and AccessDenied Razor View | IMPLEMENTED - VERIFIED |
-| Authentication | Identity database migration | AddIdentityAuthentication migration successfully applied to the main development database | IMPLEMENTED - VERIFIED |
+| FR-ACC-001 / FR-ACC-002 | User registration and authentication | ASP.NET Core Identity registration and login workflows | IMPLEMENTED - VERIFIED |
+| FR-ACC-003 / FR-ACC-004 | Role-based authorization | Identity roles and authorization policies | IMPLEMENTED - VERIFIED |
+| FR-ACC-005 / FR-ACC-006 | Protected Organizer access | Organizer role authorization and authenticated user checks | IMPLEMENTED - VERIFIED |
 | FR-ADM-003 / UC-008 | Administrator event pagination | Deferred to the Administrator workflow | NOT IMPLEMENTED |
 
 ## Lesson 01 - MVC Foundation
@@ -75,4 +70,84 @@
 | Missing event | HTTP 404 and Event Not Found | Verified in browser | PASS |
 | Non-published event details | HTTP 404 and Event Not Found | Verified in browser | PASS |
 | Pagination page sizes | Only 10, 25 and 50 accepted | Covered by automated controller tests | PASS |
-| Page normalization | Missing, invalid and out-of-range pages normalized | Covered by
+| Page normalization | Missing, invalid and out-of-range pages normalized | Covered by automated controller tests | PASS |
+| Invalid page size | HTTP 400 returned | Covered by automated controller and HTTP tests | PASS |
+| HTTP integration tests | Requests execute against isolated SQL Server database | WebApplicationFactory tests passed | PASS |
+| No-match feedback | Clear message displayed when no events match | Covered by HTTP integration test | PASS |
+
+## Lesson 04 - Authentication, Identity, and Authorization
+
+| Verification | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| dotnet build | Successful build | Build succeeded | PASS |
+| Automated test suite | All tests pass | 31 passed, 0 failed | PASS |
+| Identity migration | Authentication tables and schema applied | AddIdentityAuthentication migration applied to the main development database | PASS |
+| User registration | New account created and signed in | Verified through HTTP integration tests | PASS |
+| Duplicate registration | Duplicate email rejected | Verified through HTTP integration tests | PASS |
+| Login validation | Invalid credentials produce a generic error | Verified through HTTP integration tests | PASS |
+| Safe return URL | External return URLs rejected | Verified through HTTP integration tests | PASS |
+| Role authorization | Organizer access requires the Organizer role | Verified through HTTP integration tests | PASS |
+| Participant authorization | Users without elevated roles cannot access Organizer-only endpoints | Verified through HTTP integration tests | PASS |
+| Logout antiforgery | Logout POST requires a valid antiforgery token | Verified through HTTP integration tests | PASS |
+| Manual browser verification | Authentication and authorization flows work in the browser | Four manual browser checks passed | PASS |
+
+## Lesson 05 - Organizer Event Forms, Validation, and Ownership
+
+| Verification | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| dotnet build | Successful build | Build succeeded | PASS |
+| Automated test suite | All tests pass | 42 passed, 0 failed | PASS |
+| Organizer navigation | Organizer Events link appears only for Organizer users | Implemented; manual browser verification pending | IMPLEMENTED - UNVERIFIED |
+| Organizer event management | Organizer sees only owned events across all statuses | Covered by HTTP integration tests | PASS |
+| Create event authorization | Anonymous and non-Organizer users cannot access Organizer management | Covered by authorization and HTTP integration tests | PASS |
+| Create event validation | Required fields, positive capacity, valid category and chronological dates enforced | Covered by automated HTTP integration tests | PASS |
+| Create event ownership | Server assigns OrganizerId, Draft status and CreatedAt | Forged protected fields ignored in HTTP integration test | PASS |
+| Invalid Create submission | Validation errors returned and no event inserted | Covered by automated HTTP integration tests | PASS |
+| Antiforgery protection | Create POST rejects requests without a valid antiforgery token | Covered by automated HTTP integration tests | PASS |
+| Edit eligibility | Only owned Draft events can be edited | Foreign-owned, Published and Cancelled events rejected by HTTP integration tests | PASS |
+| Edit ownership protection | Changing the event identifier does not grant access to another Organizer's event | Covered by automated HTTP integration tests | PASS |
+| Edit field allowlist | Only permitted fields change; owner, status and CreatedAt remain unchanged | Covered by automated HTTP integration tests | PASS |
+| Invalid Edit submission | Invalid input does not modify the stored event | Covered by automated HTTP integration tests | PASS |
+| Public catalog regression | Draft events remain excluded from the public catalog | Existing catalog HTTP tests pass in the complete suite | PASS |
+| Manual form verification | Create, Edit, ownership, validation and browser behavior verified manually | Pending | NOT YET VERIFIED |
+| Accessibility and responsive verification | Labels, validation feedback, keyboard navigation and narrow viewport behavior verified | Pending | NOT YET VERIFIED |
+
+## Lesson 05 - Traceability Addendum
+
+| SRS Reference | Requirement / Description | Implementation Evidence | Status |
+|---|---|---|---|
+| UC-005 / FR-EVT-001 | Organizer creates an event | Create GET/POST actions and EventInputModel | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+| FR-EVT-002 / FR-EVT-003 | Required event fields and Draft creation | Data annotations, cross-field validation and server-assigned Draft status | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+| FR-EVT-004 / BR-EVT-001 / BR-EVT-003 / BR-EVT-004 | Event input and relational validation | EventInputModel, category database validation and chronology checks | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+| FR-EVT-005 / BR-AUT-002 | Organizer sees only their own events | Manage action filters by authenticated Organizer ID | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+| FR-EVT-006 / BR-AUT-004 | Organizer edits only owned Draft events | Edit GET/POST reloads and checks persisted owner and status | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+| NFR-SEC-001 / NFR-SEC-002 / NFR-SEC-003 | Role authorization, ownership enforcement and antiforgery | Authorize attributes, owner-scoped queries and antiforgery-protected POST actions | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+| NFR-REL-001 / NFR-REL-002 | Rejected mutations do not persist partial changes | Invalid Create and Edit HTTP integration tests | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+| NFR-USA-002 / NFR-ACC-001 / NFR-ACC-002 / NFR-ACC-003 / NFR-COM-002 | Usable and accessible Organizer forms | Razor labels, validation summaries, field messages and responsive CSS | IMPLEMENTED - MANUAL VERIFICATION PENDING |
+
+## Updated Outstanding Work
+
+- Implement participant event registration and cancellation workflows.
+- Implement Organizer registration visibility.
+- Implement Administrator category, Organizer access and event management workflows.
+- Implement Administrator event pagination under FR-ADM-003 / UC-008.
+- Complete manual verification of Lesson 05 Organizer forms, ownership, validation and accessibility.
+- Verify remaining concurrency, security and acceptance requirements.
+- Complete deployment and final acceptance testing.
+- Resolve the FR-SRH-008 clarification concerning direct Details access to previously Published Cancelled Events.
+
+## Notes
+
+- The public catalog displays only events with Published status and a future StartDateTime.
+- Event details are currently available only for Published events.
+- FR-SRH-008 requires direct Details access to previously Published Cancelled Events. Historical publication-state support and clarification are needed before changing the current behavior.
+- The development seed data is idempotent and runs only in the Development environment.
+- Event capacity currently represents configured capacity, not available seats.
+- Public pagination uses a default page size of 10 and supports 10, 25, and 50.
+- Public catalog ordering is deterministic by StartDateTime and then Id.
+- Automated integration tests use isolated SQL Server test databases.
+- Verification results reflect the local development environment.
+- Lesson 05 automated tests have passed; manual browser and accessibility verification remains pending.
+- The main development database was preserved during Lesson 05 implementation and testing.
+
+**Last Updated:** December 6, 2026
