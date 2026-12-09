@@ -1,0 +1,50 @@
+@model CampusEvents.Models.Event
+
+@{
+	ViewData["Title"] = "Delete Draft Event";
+}
+
+<section class="page-heading">
+	<div>
+		<h1>Delete Draft Event</h1>
+		<p>Review this event before confirming its deletion.</p>
+	</div>
+</section>
+
+<article class="event-detail">
+	<h2>@Model.Title</h2>
+
+	<p>
+		You are about to permanently delete this Draft event.
+		This action cannot be undone.
+	</p>
+
+	<dl class="event-detail-facts">
+		<dt>Category</dt>
+		<dd>@Model.Category.Name</dd>
+
+		<dt>Location</dt>
+		<dd>@Model.Location</dd>
+
+		<dt>Starts</dt>
+		<dd>@Model.StartDateTime.ToString("f")</dd>
+
+		<dt>Capacity</dt>
+		<dd>@Model.Capacity</dd>
+
+		<dt>Status</dt>
+		<dd>@Model.Status</dd>
+	</dl>
+</article>
+
+<div class="form-actions">
+	<form asp-controller="Events" asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+		<button type="submit">
+			Confirm Delete
+		</button>
+	</form>
+
+	<a asp-controller="Events" asp-action="Manage">
+		Keep Event
+	</a>
+</div>

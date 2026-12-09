@@ -269,6 +269,25 @@ main {
 	padding-left: 1.25rem;
 }
 
+.success-message,
+.error-message {
+	padding: 0.75rem 1rem;
+	border-radius: 0.35rem;
+	margin-block: 1rem;
+}
+
+.success-message {
+	color: #05603a;
+	background-color: #ecfdf3;
+	border: 1px solid #abefc6;
+}
+
+.error-message {
+	color: #b42318;
+	background-color: #fef3f2;
+	border: 1px solid #fecdca;
+}
+
 .form-actions {
 	display: flex;
 	flex-wrap: wrap;

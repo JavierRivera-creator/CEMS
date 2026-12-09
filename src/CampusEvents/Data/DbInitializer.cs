@@ -10,10 +10,11 @@ public static class DbInitializer
 	private const string OrganizerId = "seed-organizer-001";
 
 	public static async Task SeedAsync(
-			ApplicationDbContext context,
-			UserManager<ApplicationUser> userManager,
-			RoleManager<IdentityRole> roleManager,
-			TimeProvider timeProvider)
+									ApplicationDbContext context,
+									UserManager<ApplicationUser> userManager,
+									RoleManager<IdentityRole> roleManager,
+									TimeProvider timeProvider,
+									IConfiguration configuration)
 	{
 		await EnsureRoleAsync(roleManager, "Organizer");
 		await EnsureRoleAsync(roleManager, "Administrator");
@@ -51,6 +52,18 @@ public static class DbInitializer
 			EnsureSuccess(updateResult, "updating the seeded organizer");
 		}
 
+		var organizerPassword = configuration["SeedOrganizer:Password"];
+
+		if (!string.IsNullOrWhiteSpace(organizerPassword)
+						&& !await userManager.HasPasswordAsync(organizer))
+		{
+			var passwordResult = await userManager.AddPasswordAsync(
+											organizer,
+											organizerPassword);
+
+			EnsureSuccess(passwordResult, "setting the seeded organizer password");
+		}
+
 		if (!await userManager.IsInRoleAsync(organizer, "Organizer"))
 		{
 			var roleResult = await userManager.AddToRoleAsync(organizer, "Organizer");
@@ -60,7 +73,7 @@ public static class DbInitializer
 		async Task<Category> EnsureCategoryAsync(string name)
 		{
 			var existing = await context.Categories
-					.SingleOrDefaultAsync(category => category.Name == name);
+											.SingleOrDefaultAsync(category => category.Name == name);
 
 			if (existing is not null)
 				return existing;
@@ -87,83 +100,83 @@ public static class DbInitializer
 
 		var events = new[]
 		{
-						new Event
-						{
-								Title = "Library Research Night",
-								Description = "An evening workshop on research databases and source evaluation.",
-								Location = "Main Library, Room 204",
-								StartDateTime = libraryStart,
-								EndDateTime = libraryStart.AddHours(2),
-								Capacity = 60,
-								Status = EventStatus.Published,
-								CreatedAt = createdAt,
-								CategoryId = academic.Id,
-								OrganizerId = organizer.Id
-						},
-						new Event
-						{
-								Title = "Career Networking Lunch",
-								Description = "Meet local employers and practice short professional introductions.",
-								Location = "Student Center Ballroom",
-								StartDateTime = careerStart,
-								EndDateTime = careerStart.AddHours(2),
-								Capacity = 120,
-								Status = EventStatus.Published,
-								CreatedAt = createdAt,
-								CategoryId = career.Id,
-								OrganizerId = organizer.Id
-						},
-						new Event
-						{
-								Title = "Welcome Mixer Planning Draft",
-								Description = "A draft event used to demonstrate that Draft Events are not public.",
-								Location = "Student Center Patio",
-								StartDateTime = draftStart,
-								EndDateTime = draftStart.AddHours(2),
-								Capacity = 80,
-								Status = EventStatus.Draft,
-								CreatedAt = createdAt,
-								CategoryId = social.Id,
-								OrganizerId = organizer.Id
-						},
-						new Event
-						{
-								Title = "Outdoor Movie Night",
-								Description = "A cancelled event retained in the database for lifecycle examples.",
-								Location = "Campus Green",
-								StartDateTime = cancelledStart,
-								EndDateTime = cancelledStart.AddHours(3),
-								Capacity = 200,
-								Status = EventStatus.Cancelled,
-								CreatedAt = createdAt,
-								CategoryId = social.Id,
-								OrganizerId = organizer.Id
-						},
-						new Event
-						{
-								Title = "Alumni Panel Archive",
-								Description = "A past Published event used to demonstrate upcoming-event filtering.",
-								Location = "Business Building Auditorium",
-								StartDateTime = pastStart,
-								EndDateTime = pastStart.AddHours(2),
-								Capacity = 100,
-								Status = EventStatus.Published,
-								CreatedAt = createdAt,
-								CategoryId = career.Id,
-								OrganizerId = organizer.Id
-						}
-				};
+												new Event
+												{
+																Title = "Library Research Night",
+																Description = "An evening workshop on research databases and source evaluation.",
+																Location = "Main Library, Room 204",
+																StartDateTime = libraryStart,
+																EndDateTime = libraryStart.AddHours(2),
+																Capacity = 60,
+																Status = EventStatus.Published,
+																CreatedAt = createdAt,
+																CategoryId = academic.Id,
+																OrganizerId = organizer.Id
+												},
+												new Event
+												{
+																Title = "Career Networking Lunch",
+																Description = "Meet local employers and practice short professional introductions.",
+																Location = "Student Center Ballroom",
+																StartDateTime = careerStart,
+																EndDateTime = careerStart.AddHours(2),
+																Capacity = 120,
+																Status = EventStatus.Published,
+																CreatedAt = createdAt,
+																CategoryId = career.Id,
+																OrganizerId = organizer.Id
+												},
+												new Event
+												{
+																Title = "Welcome Mixer Planning Draft",
+																Description = "A draft event used to demonstrate that Draft Events are not public.",
+																Location = "Student Center Patio",
+																StartDateTime = draftStart,
+																EndDateTime = draftStart.AddHours(2),
+																Capacity = 80,
+																Status = EventStatus.Draft,
+																CreatedAt = createdAt,
+																CategoryId = social.Id,
+																OrganizerId = organizer.Id
+												},
+												new Event
+												{
+																Title = "Outdoor Movie Night",
+																Description = "A cancelled event retained in the database for lifecycle examples.",
+																Location = "Campus Green",
+																StartDateTime = cancelledStart,
+																EndDateTime = cancelledStart.AddHours(3),
+																Capacity = 200,
+																Status = EventStatus.Cancelled,
+																CreatedAt = createdAt,
+																CategoryId = social.Id,
+																OrganizerId = organizer.Id
+												},
+												new Event
+												{
+																Title = "Alumni Panel Archive",
+																Description = "A past Published event used to demonstrate upcoming-event filtering.",
+																Location = "Business Building Auditorium",
+																StartDateTime = pastStart,
+																EndDateTime = pastStart.AddHours(2),
+																Capacity = 100,
+																Status = EventStatus.Published,
+																CreatedAt = createdAt,
+																CategoryId = career.Id,
+																OrganizerId = organizer.Id
+												}
+								};
 
 		var existingTitles = (await context.Events
-				.AsNoTracking()
-				.Where(item => item.OrganizerId == OrganizerId)
-				.Select(item => item.Title)
-				.ToListAsync())
-				.ToHashSet(StringComparer.Ordinal);
+										.AsNoTracking()
+										.Where(item => item.OrganizerId == OrganizerId)
+										.Select(item => item.Title)
+										.ToListAsync())
+										.ToHashSet(StringComparer.Ordinal);
 
 		var missingEvents = events
-				.Where(item => !existingTitles.Contains(item.Title))
-				.ToList();
+										.Where(item => !existingTitles.Contains(item.Title))
+										.ToList();
 
 		if (missingEvents.Count > 0)
 		{
@@ -173,8 +186,8 @@ public static class DbInitializer
 	}
 
 	private static async Task EnsureRoleAsync(
-			RoleManager<IdentityRole> roleManager,
-			string roleName)
+									RoleManager<IdentityRole> roleManager,
+									string roleName)
 	{
 		if (await roleManager.RoleExistsAsync(roleName))
 			return;
@@ -184,17 +197,17 @@ public static class DbInitializer
 	}
 
 	private static void EnsureSuccess(
-			IdentityResult result,
-			string operation)
+									IdentityResult result,
+									string operation)
 	{
 		if (result.Succeeded)
 			return;
 
 		var errors = string.Join(
-				"; ",
-				result.Errors.Select(error => $"{error.Code}: {error.Description}"));
+										"; ",
+										result.Errors.Select(error => $"{error.Code}: {error.Description}"));
 
 		throw new InvalidOperationException(
-				$"Identity failed while {operation}: {errors}");
+										$"Identity failed while {operation}: {errors}");
 	}
 }

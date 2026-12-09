@@ -1,3 +1,4 @@
+
 using CampusEvents.Models;
 using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -8,131 +9,142 @@ namespace CampusEvents.Controllers;
 
 public class AccountController : Controller
 {
-    private readonly UserManager<ApplicationUser> _userManager;
-    private readonly SignInManager<ApplicationUser> _signInManager;
+	private readonly UserManager<ApplicationUser> _userManager;
+	private readonly SignInManager<ApplicationUser> _signInManager;
 
-    public AccountController(
-        UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager)
-    {
-        _userManager = userManager;
-        _signInManager = signInManager;
-    }
+	public AccountController(
+			UserManager<ApplicationUser> userManager,
+			SignInManager<ApplicationUser> signInManager)
+	{
+		_userManager = userManager;
+		_signInManager = signInManager;
+	}
 
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult Register(string? returnUrl = null)
-    {
-        ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
-        return View();
-    }
+	[AllowAnonymous]
+	[HttpGet]
+	public IActionResult Register(string? returnUrl = null)
+	{
+		ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
+		return View();
+	}
 
-    [AllowAnonymous]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(
-        RegisterViewModel model,
-        string? returnUrl = null)
-    {
-        ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
+	[AllowAnonymous]
+	[HttpPost]
+	[ValidateAntiForgeryToken]
+	public async Task<IActionResult> Register(
+			RegisterViewModel model,
+			string? returnUrl = null)
+	{
+		ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
 
-        if (!ModelState.IsValid)
-            return View(model);
+		if (!ModelState.IsValid)
+			return View(model);
 
-        var user = new ApplicationUser
-        {
-            UserName = model.Email.Trim(),
-            Email = model.Email.Trim(),
-            DisplayName = model.DisplayName.Trim()
-        };
+		var user = new ApplicationUser
+		{
+			UserName = model.Email.Trim(),
+			Email = model.Email.Trim(),
+			DisplayName = model.DisplayName.Trim()
+		};
 
-        var result = await _userManager.CreateAsync(user, model.Password);
+		var result = await _userManager.CreateAsync(user, model.Password);
 
-        if (result.Succeeded)
-        {
-            await _signInManager.SignInAsync(user, isPersistent: false);
-            return LocalRedirect(GetSafeReturnUrl(returnUrl));
-        }
+		if (result.Succeeded)
+		{
+			await _signInManager.SignInAsync(user, isPersistent: false);
+			return LocalRedirect(GetSafeReturnUrl(returnUrl));
+		}
 
-        foreach (var error in result.Errors)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                error.Code == "DuplicateUserName" ||
-                error.Code == "DuplicateEmail"
-                    ? "An account with this email already exists."
-                    : error.Description);
-        }
+		foreach (var error in result.Errors)
+		{
+			ModelState.AddModelError(
+					string.Empty,
+					error.Code == "DuplicateUserName" ||
+					error.Code == "DuplicateEmail"
+							? "An account with this email already exists."
+							: error.Description);
+		}
 
-        return View(model);
-    }
+		return View(model);
+	}
 
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
-    {
-        ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
-        return View();
-    }
+	[AllowAnonymous]
+	[HttpGet]
+	public IActionResult Login(string? returnUrl = null)
+	{
+		ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
+		return View();
+	}
 
-    [AllowAnonymous]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(
-        LoginViewModel model,
-        string? returnUrl = null)
-    {
-        ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
+	[AllowAnonymous]
+	[HttpPost]
+	[ValidateAntiForgeryToken]
+	public async Task<IActionResult> Login(
+			LoginViewModel model,
+			string? returnUrl = null)
+	{
+		ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
 
-        if (!ModelState.IsValid)
-            return View(model);
+		if (!ModelState.IsValid)
+			return View(model);
 
-        var result = await _signInManager.PasswordSignInAsync(
-            model.Email.Trim(),
-            model.Password,
-            model.RememberMe,
-            lockoutOnFailure: true);
+		var user = await _userManager.FindByEmailAsync(model.Email.Trim());
 
-        if (result.Succeeded)
-            return LocalRedirect(GetSafeReturnUrl(returnUrl));
+		if (user is null || string.IsNullOrWhiteSpace(user.UserName))
+		{
+			ModelState.AddModelError(
+					string.Empty,
+					"Invalid login attempt.");
 
-        if (result.IsLockedOut)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "This account is temporarily locked. Please try again later.");
+			return View(model);
+		}
 
-            return View(model);
-        }
+		var result = await _signInManager.PasswordSignInAsync(
+				user.UserName,
+				model.Password,
+				model.RememberMe,
+				lockoutOnFailure: true);
 
-        ModelState.AddModelError(
-            string.Empty,
-            "Invalid login attempt.");
+		if (result.Succeeded)
+			return LocalRedirect(GetSafeReturnUrl(returnUrl));
 
-        return View(model);
-    }
+		if (result.IsLockedOut)
+		{
+			ModelState.AddModelError(
+					string.Empty,
+					"This account is temporarily locked. Please try again later.");
 
-    [Authorize]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Logout()
-    {
-        await _signInManager.SignOutAsync();
-        return RedirectToAction("Index", "Events");
-    }
+			return View(model);
+		}
 
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult AccessDenied()
-    {
-        return View();
-    }
+		ModelState.AddModelError(
+				string.Empty,
+				"Invalid login attempt.");
 
-    private string GetSafeReturnUrl(string? returnUrl)
-    {
-        return !string.IsNullOrWhiteSpace(returnUrl) &&
-               Url.IsLocalUrl(returnUrl)
-            ? returnUrl
-            : Url.Content("~/Events");
-    }
+		return View(model);
+	}
+
+	[Authorize]
+	[HttpPost]
+	[ValidateAntiForgeryToken]
+	public async Task<IActionResult> Logout()
+	{
+		await _signInManager.SignOutAsync();
+		return RedirectToAction("Index", "Events");
+	}
+
+	[AllowAnonymous]
+	[HttpGet]
+	public IActionResult AccessDenied()
+	{
+		return View();
+	}
+
+	private string GetSafeReturnUrl(string? returnUrl)
+	{
+		return !string.IsNullOrWhiteSpace(returnUrl) &&
+					 Url.IsLocalUrl(returnUrl)
+				? returnUrl
+				: Url.Content("~/Events");
+	}
 }

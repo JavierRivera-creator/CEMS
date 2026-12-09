@@ -15,7 +15,7 @@ namespace CampusEvents.Tests;
 public class EventsControllerTests
 {
     private static readonly DateTimeOffset FixedInstant =
-        new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+            new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task Index_ReturnsOnlyPublishedUpcomingEventsInDateOrder()
@@ -31,8 +31,8 @@ public class EventsControllerTests
         var controller = CreateController(context, timeProvider);
 
         var result = await controller.Index(
-            search: null,
-            categoryId: null);
+                search: null,
+                categoryId: null);
 
         var view = Assert.IsType<ViewResult>(result);
         var viewModel = Assert.IsType<EventSearchViewModel>(view.Model);
@@ -67,10 +67,10 @@ public class EventsControllerTests
         var controller = CreateController(context, timeProvider);
 
         var result = await controller.Index(
-            search: null,
-            categoryId: null,
-            page: 1,
-            pageSize: pageSize);
+                search: null,
+                categoryId: null,
+                page: 1,
+                pageSize: pageSize);
 
         var view = Assert.IsType<ViewResult>(result);
         var viewModel = Assert.IsType<EventSearchViewModel>(view.Model);
@@ -88,8 +88,8 @@ public class EventsControllerTests
     [InlineData(-3, 1)]
     [InlineData(999, 6)]
     public async Task Index_NormalizesInvalidPageNumbers(
-        int? requestedPage,
-        int expectedPage)
+            int? requestedPage,
+            int expectedPage)
     {
         await using var database = await IsolatedSqlServerDatabase.CreateAsync();
         await using var context = database.CreateContext();
@@ -103,10 +103,10 @@ public class EventsControllerTests
         var controller = CreateController(context, timeProvider);
 
         var result = await controller.Index(
-            search: null,
-            categoryId: null,
-            page: requestedPage,
-            pageSize: null);
+                search: null,
+                categoryId: null,
+                page: requestedPage,
+                pageSize: null);
 
         var view = Assert.IsType<ViewResult>(result);
         var viewModel = Assert.IsType<EventSearchViewModel>(view.Model);
@@ -134,8 +134,8 @@ public class EventsControllerTests
     [InlineData(100, "?pageSize=100")]
     [InlineData(null, "?pageSize=abc")]
     public async Task Index_ReturnsBadRequestForInvalidPageSize(
-        int? requestedPageSize,
-        string queryString)
+            int? requestedPageSize,
+            string queryString)
     {
         await using var database = await IsolatedSqlServerDatabase.CreateAsync();
         await using var context = database.CreateContext();
@@ -143,22 +143,22 @@ public class EventsControllerTests
         var timeProvider = new FakeTimeProvider(FixedInstant);
 
         var controller = CreateController(
-            context,
-            timeProvider,
-            queryString);
+                context,
+                timeProvider,
+                queryString);
 
         var result = await controller.Index(
-            search: null,
-            categoryId: null,
-            page: null,
-            pageSize: requestedPageSize);
+                search: null,
+                categoryId: null,
+                page: null,
+                pageSize: requestedPageSize);
 
         var view = Assert.IsType<ViewResult>(result);
         var viewModel = Assert.IsType<ErrorPageViewModel>(view.Model);
 
         Assert.Equal("BadRequest", view.ViewName);
         Assert.Equal(StatusCodes.Status400BadRequest,
-            controller.Response.StatusCode);
+                controller.Response.StatusCode);
         Assert.Equal("Invalid Page Size", viewModel.Title);
         Assert.Equal("Return to Events", viewModel.ReturnLabel);
         Assert.Equal("/Events", viewModel.ReturnUrl);
@@ -187,9 +187,32 @@ public class EventsControllerTests
         Assert.Equal("Test Organizer", eventItem.Organizer.DisplayName);
     }
 
+    [Fact]
+    public async Task Details_ReturnsCancelledEventWithCategoryAndOrganizer()
+    {
+        await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+        await using var context = database.CreateContext();
+
+        var timeProvider = new FakeTimeProvider(FixedInstant);
+        var now = timeProvider.GetLocalNow().DateTime;
+
+        var testData = await SeedTestDataAsync(context, now);
+
+        var controller = CreateController(context, timeProvider);
+
+        var result = await controller.Details(testData.CancelledId);
+
+        var view = Assert.IsType<ViewResult>(result);
+        var eventItem = Assert.IsType<Event>(view.Model);
+
+        Assert.Equal("Cancelled Test Event", eventItem.Title);
+        Assert.Equal(EventStatus.Cancelled, eventItem.Status);
+        Assert.Equal("Academic", eventItem.Category.Name);
+        Assert.Equal("Test Organizer", eventItem.Organizer.DisplayName);
+    }
+
     [Theory]
     [InlineData("Draft")]
-    [InlineData("Cancelled")]
     [InlineData("Missing")]
     public async Task Details_Returns404ForUnavailableEvents(string eventType)
     {
@@ -204,7 +227,6 @@ public class EventsControllerTests
         var id = eventType switch
         {
             "Draft" => testData.DraftId,
-            "Cancelled" => testData.CancelledId,
             _ => 999999
         };
 
@@ -216,25 +238,25 @@ public class EventsControllerTests
 
         Assert.Equal("EventNotFound", view.ViewName);
         Assert.Equal(
-            StatusCodes.Status404NotFound,
-            controller.Response.StatusCode);
+                StatusCodes.Status404NotFound,
+                controller.Response.StatusCode);
     }
 
     private static EventsController CreateController(
-        ApplicationDbContext context,
-        TimeProvider timeProvider,
-        string? queryString = null)
+            ApplicationDbContext context,
+            TimeProvider timeProvider,
+            string? queryString = null)
     {
         var httpContext = new DefaultHttpContext();
 
         httpContext.Request.QueryString =
-            new QueryString(queryString ?? string.Empty);
+                new QueryString(queryString ?? string.Empty);
 
         var controller = new EventsController(
-            NullLogger<EventsController>.Instance,
-            context,
-            timeProvider,
-            null!);
+                NullLogger<EventsController>.Instance,
+                context,
+                timeProvider,
+                null!);
 
         controller.ControllerContext = new ControllerContext
         {
@@ -242,17 +264,17 @@ public class EventsControllerTests
         };
 
         controller.Url = new TestUrlHelper(
-            new ActionContext(
-                httpContext,
-                new Microsoft.AspNetCore.Routing.RouteData(),
-                new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor()));
+                new ActionContext(
+                        httpContext,
+                        new Microsoft.AspNetCore.Routing.RouteData(),
+                        new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor()));
 
         return controller;
     }
 
     private static async Task<TestEventIds> SeedTestDataAsync(
-        ApplicationDbContext context,
-        DateTime now)
+            ApplicationDbContext context,
+            DateTime now)
     {
         var category = new Category
         {
@@ -277,107 +299,107 @@ public class EventsControllerTests
 
         var events = new[]
         {
-            new Event
-            {
-                Title = "Published Future First",
-                Description = "First published future test event.",
-                Location = "Test Room 101",
-                StartDateTime = now.AddDays(2),
-                EndDateTime = now.AddDays(2).AddHours(2),
-                Capacity = 30,
-                Status = EventStatus.Published,
-                CreatedAt = now,
-                CategoryId = category.Id,
-                OrganizerId = organizer.Id
-            },
-            new Event
-            {
-                Title = "Published Future Second",
-                Description = "Second published future test event.",
-                Location = "Test Room 102",
-                StartDateTime = now.AddDays(5),
-                EndDateTime = now.AddDays(5).AddHours(2),
-                Capacity = 40,
-                Status = EventStatus.Published,
-                CreatedAt = now,
-                CategoryId = careerCategory.Id,
-                OrganizerId = organizer.Id
-            },
-            new Event
-            {
-                Title = "Draft Test Event",
-                Description = "This event must not be public.",
-                Location = "Test Room 103",
-                StartDateTime = now.AddDays(3),
-                EndDateTime = now.AddDays(3).AddHours(2),
-                Capacity = 20,
-                Status = EventStatus.Draft,
-                CreatedAt = now,
-                CategoryId = category.Id,
-                OrganizerId = organizer.Id
-            },
-            new Event
-            {
-                Title = "Cancelled Test Event",
-                Description = "This event must not be public.",
-                Location = "Test Room 104",
-                StartDateTime = now.AddDays(4),
-                EndDateTime = now.AddDays(4).AddHours(2),
-                Capacity = 20,
-                Status = EventStatus.Cancelled,
-                CreatedAt = now,
-                CategoryId = category.Id,
-                OrganizerId = organizer.Id
-            },
-            new Event
-            {
-                Title = "Past Published Test Event",
-                Description = "This event must not be public.",
-                Location = "Test Room 105",
-                StartDateTime = now.AddDays(-2),
-                EndDateTime = now.AddDays(-2).AddHours(2),
-                Capacity = 20,
-                Status = EventStatus.Published,
-                CreatedAt = now,
-                CategoryId = category.Id,
-                OrganizerId = organizer.Id
-            }
-        };
+                        new Event
+                        {
+                                Title = "Published Future First",
+                                Description = "First published future test event.",
+                                Location = "Test Room 101",
+                                StartDateTime = now.AddDays(2),
+                                EndDateTime = now.AddDays(2).AddHours(2),
+                                Capacity = 30,
+                                Status = EventStatus.Published,
+                                CreatedAt = now,
+                                CategoryId = category.Id,
+                                OrganizerId = organizer.Id
+                        },
+                        new Event
+                        {
+                                Title = "Published Future Second",
+                                Description = "Second published future test event.",
+                                Location = "Test Room 102",
+                                StartDateTime = now.AddDays(5),
+                                EndDateTime = now.AddDays(5).AddHours(2),
+                                Capacity = 40,
+                                Status = EventStatus.Published,
+                                CreatedAt = now,
+                                CategoryId = careerCategory.Id,
+                                OrganizerId = organizer.Id
+                        },
+                        new Event
+                        {
+                                Title = "Draft Test Event",
+                                Description = "This event must not be public.",
+                                Location = "Test Room 103",
+                                StartDateTime = now.AddDays(3),
+                                EndDateTime = now.AddDays(3).AddHours(2),
+                                Capacity = 20,
+                                Status = EventStatus.Draft,
+                                CreatedAt = now,
+                                CategoryId = category.Id,
+                                OrganizerId = organizer.Id
+                        },
+                        new Event
+                        {
+                                Title = "Cancelled Test Event",
+                                Description = "This event must not be public.",
+                                Location = "Test Room 104",
+                                StartDateTime = now.AddDays(4),
+                                EndDateTime = now.AddDays(4).AddHours(2),
+                                Capacity = 20,
+                                Status = EventStatus.Cancelled,
+                                CreatedAt = now,
+                                CategoryId = category.Id,
+                                OrganizerId = organizer.Id
+                        },
+                        new Event
+                        {
+                                Title = "Past Published Test Event",
+                                Description = "This event must not be public.",
+                                Location = "Test Room 105",
+                                StartDateTime = now.AddDays(-2),
+                                EndDateTime = now.AddDays(-2).AddHours(2),
+                                Capacity = 20,
+                                Status = EventStatus.Published,
+                                CreatedAt = now,
+                                CategoryId = category.Id,
+                                OrganizerId = organizer.Id
+                        }
+                };
 
         context.Events.AddRange(events);
 
         await context.SaveChangesAsync();
 
         return new TestEventIds(
-            PublishedFutureId: events[0].Id,
-            DraftId: events[2].Id,
-            CancelledId: events[3].Id);
+                PublishedFutureId: events[0].Id,
+                DraftId: events[2].Id,
+                CancelledId: events[3].Id);
     }
 
     private static async Task SeedPaginationEventsAsync(
-        ApplicationDbContext context,
-        DateTime now)
+            ApplicationDbContext context,
+            DateTime now)
     {
         var category = await context.Categories
-            .SingleAsync(category => category.Name == "Academic");
+                .SingleAsync(category => category.Name == "Academic");
 
         var organizer = await context.Users
-            .SingleAsync(user => user.Id == "test-organizer-001");
+                .SingleAsync(user => user.Id == "test-organizer-001");
 
         var events = Enumerable.Range(1, 52)
-            .Select(number => new Event
-            {
-                Title = $"Pagination Event {number:D3}",
-                Description = "Event created for pagination testing.",
-                Location = $"Pagination Hall {number:D3}",
-                StartDateTime = now.AddDays(10).AddMinutes(number),
-                EndDateTime = now.AddDays(10).AddMinutes(number + 60),
-                Capacity = 30,
-                Status = EventStatus.Published,
-                CreatedAt = now,
-                CategoryId = category.Id,
-                OrganizerId = organizer.Id
-            });
+                .Select(number => new Event
+                {
+                    Title = $"Pagination Event {number:D3}",
+                    Description = "Event created for pagination testing.",
+                    Location = $"Pagination Hall {number:D3}",
+                    StartDateTime = now.AddDays(10).AddMinutes(number),
+                    EndDateTime = now.AddDays(10).AddMinutes(number + 60),
+                    Capacity = 30,
+                    Status = EventStatus.Published,
+                    CreatedAt = now,
+                    CategoryId = category.Id,
+                    OrganizerId = organizer.Id
+                });
 
         context.Events.AddRange(events);
         await context.SaveChangesAsync();
@@ -393,23 +415,23 @@ public class EventsControllerTests
         public ActionContext ActionContext { get; }
 
         public string? Action(UrlActionContext actionContext)
-            => "/Events";
+                => "/Events";
 
         public string? Content(string? contentPath)
-            => contentPath;
+                => contentPath;
 
         public bool IsLocalUrl(string? url)
-            => !string.IsNullOrEmpty(url) && url.StartsWith("/");
+                => !string.IsNullOrEmpty(url) && url.StartsWith("/");
 
         public string? Link(string? routeName, object? values)
-            => "/Events";
+                => "/Events";
 
         public string? RouteUrl(UrlRouteContext routeContext)
-            => "/Events";
+                => "/Events";
     }
 
     private sealed record TestEventIds(
-        int PublishedFutureId,
-        int DraftId,
-        int CancelledId);
+            int PublishedFutureId,
+            int DraftId,
+            int CancelledId);
 }
