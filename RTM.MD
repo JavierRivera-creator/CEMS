@@ -1,11 +1,10 @@
-
-# Requirements Traceability Matrix (RTM)
+﻿# Requirements Traceability Matrix (RTM)
 
 **Project:** Campus Events Management System (CEMS)
 **SRS Version:** 1.4.0
-**Lessons:** 01, 02, 03, 04, 05, 06, and 07
+**Lessons:** 01, 02, 03, 04, 05, 06, 07, and 08
 **Status:** In Progress
-**Last Updated:** December 9, 2026
+**Last Updated:** December 10, 2026
 
 ## Traceability Matrix
 
@@ -23,11 +22,16 @@
 | SRS 9.2 | Relational database and persistence | ApplicationDbContext, SQL Server LocalDB and migrations | IMPLEMENTED - VERIFIED |
 | SRS 9.2 | Development sample data | DbInitializer with three categories, five events and one Organizer | IMPLEMENTED - VERIFIED |
 | SRS 9.2 | Automated testing | xUnit controller tests and HTTP integration tests using WebApplicationFactory | IMPLEMENTED - VERIFIED |
-| SRS 9.2 | Database migrations | InitialCemsCatalog, AddIdentityAuthentication and AddParticipantRegistrations migrations | IMPLEMENTED - VERIFIED |
+| SRS 9.2 | Database migrations | InitialCemsCatalog, AddIdentityAuthentication, AddParticipantRegistrations and EnforceCategoryNameUniqueness migrations | IMPLEMENTED - VERIFIED |
 | FR-ACC-001 / FR-ACC-002 | User registration and authentication | ASP.NET Core Identity registration and login workflows | IMPLEMENTED - VERIFIED |
 | FR-ACC-003 / FR-ACC-004 | Role-based authorization | Identity roles and authorization policies | IMPLEMENTED - VERIFIED |
 | FR-ACC-005 / FR-ACC-006 | Protected Organizer access | Organizer role authorization and authenticated user checks | IMPLEMENTED - VERIFIED |
-| FR-ADM-003 / UC-008 | Administrator event pagination | Deferred to the Administrator workflow | NOT IMPLEMENTED |
+| FR-ADM-001 / UC-006 | Organizer registration oversight | EventsController Registrations action and Registrations.cshtml | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-002 / UC-007 | Administrator Organizer role management | AdminUsersController and Organizer Access view | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-003 / UC-008 | Administrator event pagination | AdminController Events action, AdminEventsViewModel and paginated Razor view | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-004 / FR-EVT-010 | Administrator event cancellation | AdminController CancelEvent action with ownership preservation and time validation | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-005 / FR-ADM-006 | Administrator category management | AdminCategoriesController, category views and case-insensitive unique database index | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-007 / BR-CAT-002 | Prevent deletion of categories in use | Category usage checks and restrictive database relationship | IMPLEMENTED - MANUALLY VERIFIED |
 
 ## Lesson 01 - MVC Foundation
 
@@ -178,18 +182,54 @@
 | Rejected registration mutations | Rejected operations do not persist unintended registration changes | Covered by service and HTTP integration tests | PASS |
 | Manual Participant workflow | Registration, duplicate rejection, cancellation and feedback verified in browser | Pending | NOT YET VERIFIED |
 | Manual capacity verification | Full event, remaining capacity and registration count verified in browser | Pending | NOT YET VERIFIED |
-| Organizer registration visibility | Organizer can view registrations for owned events | Deferred | NOT IMPLEMENTED |
+| Organizer registration visibility | Organizer can view registrations for owned events | Implemented and manually verified in Lesson 08 | PASS |
+
+## Lesson 08 - Administrator Management, Oversight, and Category Administration
+
+| Verification | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| Solution build | Application and test projects compile | Build succeeded | PASS |
+| Automated regression suite | All existing automated tests pass | 82 passed, 0 failed, 0 skipped | PASS |
+| Administrator navigation | Administration, All Events, Organizer Access and Categories links appear for Administrator | All four pages opened successfully | PASS |
+| Administrator authorization | Administrative pages require Administrator role | Verified through authenticated Administrator session | PASS |
+| Event oversight | Administrator can view events across Organizers and lifecycle statuses | Verified in All Events | PASS |
+| Administrator pagination | Event listing supports page navigation and page sizes 10, 25 and 50 | Manually verified | PASS |
+| Administrator cancellation | Eligible future Published events can be cancelled | Verified in browser | PASS |
+| Cancellation ownership | Event retains its original Organizer after administrative cancellation | Verified in browser | PASS |
+| Organizer role grant | Administrator can grant Organizer role to another account | Verified in browser | PASS |
+| Organizer role removal | Administrator can remove Organizer role | Verified in browser | PASS |
+| Category creation | Administrator can create a category | Verified in browser | PASS |
+| Category editing | Administrator can edit a category | Verified in browser | PASS |
+| Category uniqueness | Case-insensitive duplicate category names are rejected | Verified in browser | PASS |
+| Category deletion protection | Categories referenced by events cannot be deleted | Verified in browser | PASS |
+| Unused category deletion | Categories without associated events can be deleted | Verified in browser | PASS |
+| Organizer registration oversight | Organizer can view registrations for owned events | Verified in browser | PASS |
+| Foreign event registration access | Organizer cannot view another Organizer's registrations without the required additional role | Verified in browser | PASS |
+| Administrator-only registration access | Administrator without Organizer role cannot access the registration-detail endpoint | Verified in browser | PASS |
+| Dual-role registration access | User with both Administrator and Organizer roles can view registrations for another Organizer's event | Verified in browser | PASS |
+
+## Lesson 08 - Traceability Addendum
+
+| SRS Reference | Requirement / Description | Implementation Evidence | Status |
+|---|---|---|---|
+| UC-006 / FR-REG-009 / FR-REG-010 | Organizer registration oversight | OrganizerRegistrationViewModel, EventsController Registrations action and Registrations.cshtml | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-001 / BR-AUT-003 / BR-AUT-004 | Administrator access to management workflows | Administrator role authorization and administrative navigation | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-002 / UC-007 | Grant and revoke Organizer access | AdminUsersController role-management actions | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-003 / UC-008 | Administrator event oversight and pagination | AdminController Events action, AdminEventsViewModel and Events view | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-004 / FR-EVT-010 | Administrator cancellation of eligible events | CancelEvent action, TimeProvider validation and preserved Organizer ownership | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-005 / FR-ADM-006 / BR-CAT-001 | Category creation, editing and uniqueness | AdminCategoriesController, CategoryInputModel and unique case-insensitive database index | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ADM-007 / BR-CAT-002 | Prevent deletion of categories referenced by events | Category usage validation and restrictive foreign key | IMPLEMENTED - MANUALLY VERIFIED |
+| FR-ACC-006 / AC-006 / AC-007 | Role-based and owner-scoped registration access | Organizer and dual-role authorization checks | IMPLEMENTED - MANUALLY VERIFIED |
+| AC-005 / AC-009 / AC-010 | Build, automated regression and administrative workflow verification | Successful build, 82 passing automated tests and manual browser checks | IMPLEMENTED - VERIFIED |
 
 ## Updated Outstanding Work
 
-- Implement Organizer registration visibility.
-- Implement Administrator category, Organizer access and event management workflows.
-- Implement Administrator event pagination under FR-ADM-003 / UC-008.
 - Complete remaining manual verification of Lesson 05 Organizer forms, validation, ownership and accessibility.
 - Complete manual browser verification of Lesson 07 Participant registration, cancellation and capacity display.
 - Complete accessibility and responsive verification, including keyboard navigation and narrow viewport behavior.
-- Verify remaining concurrency, security and acceptance requirements.
-- Complete deployment and final acceptance testing.
+- Complete remaining concurrency, security and acceptance requirements.
+- Complete Lesson 09 application hardening, security review and CI workflows.
+- Complete Lesson 10 deployment, production verification and final acceptance testing.
 
 ## Notes
 
@@ -212,9 +252,10 @@
 - Public catalog ordering is deterministic by StartDateTime and then Id.
 - Automated integration tests use isolated SQL Server test databases.
 - Verification results reflect the local development environment.
-- The main development database was preserved during Lesson 06 and Lesson 07 implementation and testing.
-- The AddParticipantRegistrations migration was generated and reviewed. The main development database was not modified during isolated automated testing.
+- The main development database was preserved during Lesson 06 and Lesson 07 automated testing. The Administrator role was assigned to the designated test account during Lesson 08 verification.
+- The EnforceCategoryNameUniqueness migration was generated and reviewed. Its application to the main development database must be confirmed separately.
 - Manual verification recorded in Lesson 06 covers Organizer management, Publish, public discovery, Details, Cancel, Cancelled visibility, Draft and Published editing, Cancelled edit restrictions, Delete confirmation and Draft deletion.
+- Lesson 08 manual verification covers administrative navigation, event oversight, pagination, cancellation, Organizer role management, category management and registration access rules.
 - Accessibility, responsive behavior and remaining acceptance checks still require verification.
 
-**Last Updated:** December 9, 2026
+**Last Updated:** December 10, 2026
