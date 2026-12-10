@@ -1,8 +1,9 @@
+
 # Requirements Traceability Matrix (RTM)
 
 **Project:** Campus Events Management System (CEMS)
 **SRS Version:** 1.4.0
-**Lessons:** 01, 02, 03, 04, 05, and 06
+**Lessons:** 01, 02, 03, 04, 05, 06, and 07
 **Status:** In Progress
 **Last Updated:** December 9, 2026
 
@@ -22,7 +23,7 @@
 | SRS 9.2 | Relational database and persistence | ApplicationDbContext, SQL Server LocalDB and migrations | IMPLEMENTED - VERIFIED |
 | SRS 9.2 | Development sample data | DbInitializer with three categories, five events and one Organizer | IMPLEMENTED - VERIFIED |
 | SRS 9.2 | Automated testing | xUnit controller tests and HTTP integration tests using WebApplicationFactory | IMPLEMENTED - VERIFIED |
-| SRS 9.2 | Database migrations | InitialCemsCatalog and AddIdentityAuthentication migrations | IMPLEMENTED - VERIFIED |
+| SRS 9.2 | Database migrations | InitialCemsCatalog, AddIdentityAuthentication and AddParticipantRegistrations migrations | IMPLEMENTED - VERIFIED |
 | FR-ACC-001 / FR-ACC-002 | User registration and authentication | ASP.NET Core Identity registration and login workflows | IMPLEMENTED - VERIFIED |
 | FR-ACC-003 / FR-ACC-004 | Role-based authorization | Identity roles and authorization policies | IMPLEMENTED - VERIFIED |
 | FR-ACC-005 / FR-ACC-006 | Protected Organizer access | Organizer role authorization and authenticated user checks | IMPLEMENTED - VERIFIED |
@@ -97,7 +98,7 @@
 |---|---|---|---|
 | dotnet build | Successful build | Build succeeded | PASS |
 | Automated test suite | All tests pass | 42 passed, 0 failed | PASS |
-| Organizer navigation | Organizer Events link appears only for Organizer users | Implemented; manual browser verification pending at Lesson 05 completion | IMPLEMENTED - UNVERIFIED |
+| Organizer navigation | Organizer Events link appears only for Organizer users | Implemented; manual browser verification pending | IMPLEMENTED - UNVERIFIED |
 | Organizer event management | Organizer sees only owned events across all statuses | Covered by HTTP integration tests | PASS |
 | Create event authorization | Anonymous and non-Organizer users cannot access Organizer management | Covered by authorization and HTTP integration tests | PASS |
 | Create event validation | Required fields, positive capacity, valid category and chronological dates enforced | Covered by automated HTTP integration tests | PASS |
@@ -149,19 +150,43 @@
 | Edit authorization | Organizer role, ownership and antiforgery enforced | Covered by automated HTTP integration tests | PASS |
 | Rejected lifecycle operations | Ineligible, foreign-owned or invalid-state operations do not mutate stored events | Covered by automated HTTP integration tests | PASS |
 | Cancelled Details regression | Cancelled event Details returns the event and its related display data | Covered by controller tests and manual browser verification | PASS |
-| Delete registration restriction | Deletion must be prevented when current registrations exist | Registration entity and relationship are not implemented; cannot verify registration count | PARTIAL |
-| Published capacity restriction | Published capacity must not be reduced below current registrations | Registration entity and relationship are not implemented; cannot verify current registration count | PARTIAL |
+| Delete registration restriction | Deletion must be prevented when current registrations exist | Implemented through registration-aware checks and covered by Lesson 07 HTTP tests | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+| Published capacity restriction | Published capacity must not be reduced below current registrations | Implemented through registration-aware validation and covered by Lesson 07 HTTP tests | IMPLEMENTED - VERIFIED BY AUTOMATED TESTS |
+
+## Lesson 07 - Participant Registration, Capacity, and Reliability
+
+| Verification | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| Solution build | All application and test projects compile | Build succeeded with the complete test suite | PASS |
+| Automated test suite | All tests pass | 82 passed, 0 failed, 0 skipped | PASS |
+| Registration migration | Registration table, foreign keys and indexes are defined | AddParticipantRegistrations migration generated and reviewed; isolated test databases use migrations | PASS |
+| Registration persistence | Participant registration is stored with a durable ID and creation timestamp | Covered by RegistrationService and HTTP integration tests | PASS |
+| Duplicate registration | A participant cannot register twice for the same event | Unique composite database index and automated tests | PASS |
+| Registration eligibility | Draft, Cancelled and started events cannot be registered for | RegistrationService and HTTP integration tests | PASS |
+| Capacity enforcement | Registration is rejected when the event is full | RegistrationService and competing-registration test | PASS |
+| Concurrent last-seat registration | Concurrent requests cannot exceed event capacity | SQL Server locking and competing-registration test | PASS |
+| Participant authorization | Registration workflows require the Participant role | RegistrationsController authorization and HTTP integration tests | PASS |
+| Registration antiforgery | Registration POST requires a valid antiforgery token | Covered by HTTP integration tests | PASS |
+| Participant registrations | Participant sees only their own registrations | Mine action and HTTP integration tests | PASS |
+| Registration cancellation | Participant can cancel their own eligible registration | Covered by HTTP integration tests | PASS |
+| Cancellation ownership | Participant cannot cancel another user's registration | Owner-scoped lookup and HTTP integration tests | PASS |
+| Cancellation eligibility | Cancellation is rejected at or after the event start | Covered by HTTP integration tests | PASS |
+| Registration capacity display | Event Details displays current registration count and remaining capacity | EventDetailsViewModel and Razor view implementation | IMPLEMENTED - MANUAL VERIFICATION PENDING |
+| Draft deletion with registrations | Draft event deletion is rejected when registrations exist | Event row locking and registration guard; OrganizerRegistrationGuardHttpTests | PASS |
+| Published capacity reduction | Capacity cannot be reduced below current registration count | Event row locking, registration count validation and HTTP integration test | PASS |
+| Registration and capacity consistency | Registration and Published capacity edits coordinate through the Event row lock | SQL Server UPDLOCK and HOLDLOCK in registration and event mutation workflows | IMPLEMENTED - AUTOMATED GUARD TESTS |
+| Rejected registration mutations | Rejected operations do not persist unintended registration changes | Covered by service and HTTP integration tests | PASS |
+| Manual Participant workflow | Registration, duplicate rejection, cancellation and feedback verified in browser | Pending | NOT YET VERIFIED |
+| Manual capacity verification | Full event, remaining capacity and registration count verified in browser | Pending | NOT YET VERIFIED |
+| Organizer registration visibility | Organizer can view registrations for owned events | Deferred | NOT IMPLEMENTED |
 
 ## Updated Outstanding Work
 
-- Implement participant event registration and cancellation workflows.
-- Introduce the Registration entity, database relationship and persistence workflow.
-- Complete registration-aware deletion checks for Draft events.
-- Complete registration-aware capacity validation when editing Published events.
 - Implement Organizer registration visibility.
 - Implement Administrator category, Organizer access and event management workflows.
 - Implement Administrator event pagination under FR-ADM-003 / UC-008.
 - Complete remaining manual verification of Lesson 05 Organizer forms, validation, ownership and accessibility.
+- Complete manual browser verification of Lesson 07 Participant registration, cancellation and capacity display.
 - Complete accessibility and responsive verification, including keyboard navigation and narrow viewport behavior.
 - Verify remaining concurrency, security and acceptance requirements.
 - Complete deployment and final acceptance testing.
@@ -175,16 +200,20 @@
 - The lifecycle workflow allows an owned Published event to be cancelled only before its start time. Cancelled events cannot be republished or edited.
 - Draft and Published events can be edited by their owning Organizer. Cancelled events cannot be edited.
 - Delete confirmation GET does not mutate data. Delete POST is restricted to an owned Draft event.
-- Registration-aware deletion and Published capacity restrictions remain PARTIAL because the current data model has no Registration entity, DbSet or relationship.
+- Draft deletion is rejected when registrations exist.
+- Published event capacity cannot be reduced below the current registration count.
+- Registration capacity is derived from persisted Registration records; no separate stored registration counter is used.
+- Registration creation uses SQL Server locking to protect capacity against competing requests.
+- Participant registration and cancellation operations use server-side authorization and antiforgery protection.
 - The development seed data is idempotent and runs only in the Development environment.
 - The seeded Organizer account uses a development-only password configured through User Secrets. No password is hardcoded in source code.
-- Event capacity currently represents configured capacity, not available seats.
+- Event capacity represents configured capacity; available seats are calculated from current registrations.
 - Public pagination uses a default page size of 10 and supports 10, 25, and 50.
 - Public catalog ordering is deterministic by StartDateTime and then Id.
 - Automated integration tests use isolated SQL Server test databases.
 - Verification results reflect the local development environment.
-- The main development database was preserved during Lesson 06 implementation and testing.
-- No Lesson 06 database migration was required.
+- The main development database was preserved during Lesson 06 and Lesson 07 implementation and testing.
+- The AddParticipantRegistrations migration was generated and reviewed. The main development database was not modified during isolated automated testing.
 - Manual verification recorded in Lesson 06 covers Organizer management, Publish, public discovery, Details, Cancel, Cancelled visibility, Draft and Published editing, Cancelled edit restrictions, Delete confirmation and Draft deletion.
 - Accessibility, responsive behavior and remaining acceptance checks still require verification.
 

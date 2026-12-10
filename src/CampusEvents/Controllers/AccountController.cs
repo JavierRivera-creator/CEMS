@@ -1,5 +1,6 @@
 
 using CampusEvents.Models;
+using CampusEvents.Security;
 using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -51,7 +52,23 @@ public class AccountController : Controller
 
 		if (result.Succeeded)
 		{
+			var roleResult = await _userManager.AddToRoleAsync(
+					user,
+					RoleNames.Participant);
+
+			if (!roleResult.Succeeded)
+			{
+				await _userManager.DeleteAsync(user);
+
+				ModelState.AddModelError(
+						string.Empty,
+						"The account could not be assigned the Participant role. Please try again.");
+
+				return View(model);
+			}
+
 			await _signInManager.SignInAsync(user, isPersistent: false);
+
 			return LocalRedirect(GetSafeReturnUrl(returnUrl));
 		}
 

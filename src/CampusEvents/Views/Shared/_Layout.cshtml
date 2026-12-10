@@ -46,6 +46,20 @@
 							</li>
 						}
 
+						@if (User.IsInRole(RoleNames.Participant))
+						{
+							<li>
+								<a class="site-nav-link" asp-controller="Participant" asp-action="Index">
+									Participant Dashboard
+								</a>
+							</li>
+							<li>
+								<a class="site-nav-link" asp-controller="Registrations" asp-action="Mine">
+									My Registrations
+								</a>
+							</li>
+						}
+
 						<li>
 							<span class="site-nav-link">
 								Hello, @User.Identity.Name

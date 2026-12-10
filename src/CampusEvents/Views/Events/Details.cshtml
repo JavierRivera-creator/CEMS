@@ -1,45 +1,141 @@
-@model CampusEvents.Models.Event
+@model CampusEvents.ViewModels.EventDetailsViewModel
+@using CampusEvents.Models
+@using CampusEvents.Security
+@inject TimeProvider Clock
 
 @{
-	ViewData["Title"] = Model.Title;
+	var eventItem = Model.EventItem;
+	var now = Clock.GetLocalNow().DateTime;
+
+	ViewData["Title"] = eventItem.Title;
 }
 
 <article class="event-detail">
 	<header>
-		<h1>@Model.Title</h1>
+		<h1>@eventItem.Title</h1>
 	</header>
 
-	@if (Model.Status == EventStatus.Cancelled)
+	@if (TempData["SuccessMessage"] is string successMessage)
+	{
+		<p class="success-message" role="status">
+			@successMessage
+		</p>
+	}
+
+	@if (TempData["ErrorMessage"] is string errorMessage)
+	{
+		<p class="error-message" role="alert">
+			@errorMessage
+		</p>
+	}
+
+	@if (eventItem.Status == EventStatus.Cancelled)
 	{
 		<p class="error-message" role="status">
 			This Event has been cancelled. The event will not take place.
 		</p>
 	}
 
-	<p>@Model.Description</p>
+	<p>@eventItem.Description</p>
 
 	<dl class="event-detail-facts">
 		<dt>Status</dt>
-		<dd>@Model.Status</dd>
+		<dd>@eventItem.Status</dd>
 
 		<dt>Category</dt>
-		<dd>@Model.Category.Name</dd>
+		<dd>@eventItem.Category.Name</dd>
 
 		<dt>Location</dt>
-		<dd>@Model.Location</dd>
+		<dd>@eventItem.Location</dd>
 
 		<dt>Starts</dt>
-		<dd><time>@Model.StartDateTime.ToString("f")</time></dd>
+		<dd>
+			<time>@eventItem.StartDateTime.ToString("f")</time>
+		</dd>
 
 		<dt>Ends</dt>
-		<dd><time>@Model.EndDateTime.ToString("f")</time></dd>
+		<dd>
+			<time>@eventItem.EndDateTime.ToString("f")</time>
+		</dd>
 
 		<dt>Organizer</dt>
-		<dd>@Model.Organizer.DisplayName</dd>
+		<dd>@eventItem.Organizer.DisplayName</dd>
 
 		<dt>Configured capacity</dt>
-		<dd>@Model.Capacity places</dd>
+		<dd>@eventItem.Capacity places</dd>
+
+		<dt>Current registrations</dt>
+		<dd>@Model.CurrentRegistrationCount</dd>
+
+		<dt>Remaining capacity</dt>
+		<dd>@Model.RemainingCapacity places</dd>
 	</dl>
+
+	<section aria-labelledby="registration-heading">
+		<h2 id="registration-heading">Event Registration</h2>
+
+		@if (eventItem.Status == EventStatus.Cancelled)
+		{
+			<p role="status">
+				Registration is unavailable because this event was cancelled.
+			</p>
+		}
+		else if (eventItem.StartDateTime <= now)
+		{
+			<p role="status">
+				Registration is closed because this event has already started.
+			</p>
+		}
+		else if (Model.IsCurrentUserRegistered)
+		{
+			<p role="status">
+				You are already registered for this event.
+			</p>
+
+			<p>
+				<a asp-controller="Registrations" asp-action="Mine">
+					View My Registrations
+				</a>
+			</p>
+		}
+		else if (Model.RemainingCapacity <= 0)
+		{
+			<p role="status">
+				This event is full. No places are currently available.
+			</p>
+		}
+		else if (!User.Identity?.IsAuthenticated ?? true)
+		{
+			<p>
+				<a asp-controller="Account" asp-action="Login"
+					 asp-route-returnUrl="@Url.Action("Details", "Events", new { id = eventItem.Id })">
+					Log in to register for this event.
+				</a>
+			</p>
+		}
+		else if (!User.IsInRole(RoleNames.Participant))
+		{
+			<p role="status">
+				Event registration is available to Participant accounts.
+			</p>
+		}
+		else
+		{
+			<p role="status">
+				@Model.RemainingCapacity places are currently available.
+			</p>
+
+			<form asp-controller="Registrations" asp-action="Register" method="post">
+				@Html.AntiForgeryToken()
+
+				<input type="hidden" name="eventId" value="@eventItem.Id" />
+
+				<button type="submit">
+					Register for Event
+				</button>
+			</form>
+		}
+	</section>
 </article>
 
 <p>

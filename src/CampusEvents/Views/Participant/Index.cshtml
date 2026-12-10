@@ -1,0 +1,24 @@
+@{
+	ViewData["Title"] = "Participant Dashboard";
+}
+
+<section>
+	<h1>Participant Dashboard</h1>
+
+	<p>Welcome to your participant area.</p>
+
+	<nav aria-label="Participant actions">
+		<ul>
+			<li>
+				<a asp-controller="Events" asp-action="Index">
+					Browse Events
+				</a>
+			</li>
+			<li>
+				<a asp-controller="Registrations" asp-action="Mine">
+					My Registrations
+				</a>
+			</li>
+		</ul>
+	</nav>
+</section>
