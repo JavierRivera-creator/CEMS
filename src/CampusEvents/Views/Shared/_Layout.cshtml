@@ -60,6 +60,30 @@
 							</li>
 						}
 
+						@if (User.IsInRole(RoleNames.Administrator))
+						{
+							<li>
+								<a class="site-nav-link" asp-controller="Admin" asp-action="Index">
+									Administration
+								</a>
+							</li>
+							<li>
+								<a class="site-nav-link" asp-controller="Admin" asp-action="Events">
+									All Events
+								</a>
+							</li>
+							<li>
+								<a class="site-nav-link" asp-controller="AdminUsers" asp-action="Index">
+									Organizer Access
+								</a>
+							</li>
+							<li>
+								<a class="site-nav-link" asp-controller="AdminCategories" asp-action="Index">
+									Categories
+								</a>
+							</li>
+						}
+
 						<li>
 							<span class="site-nav-link">
 								Hello, @User.Identity.Name

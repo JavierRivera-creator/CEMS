@@ -1,0 +1,55 @@
+@model IReadOnlyList<CampusEvents.Models.Category>
+
+@{
+	ViewData["Title"] = "Category Management";
+}
+
+<section class="page-heading">
+	<h1>Category Management</h1>
+	<p>Create, edit, and safely delete event categories.</p>
+	<p><a asp-controller="Admin" asp-action="Index">Back to Administrator Dashboard</a></p>
+</section>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+	<p class="status-message" role="status">@successMessage</p>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+	<p class="error-message" role="alert">@errorMessage</p>
+}
+
+<p>
+	<a asp-controller="AdminCategories" asp-action="Create" class="button-primary">Create Category</a>
+</p>
+
+<section aria-labelledby="categories-heading">
+	<h2 id="categories-heading">Categories</h2>
+
+	@if (Model.Count == 0)
+	{
+		<p>No categories have been created.</p>
+	}
+	else
+	{
+		<div class="management-list">
+			@foreach (var category in Model)
+			{
+				<article class="management-card">
+					<h3>@category.Name</h3>
+
+					<p><strong>Category ID:</strong> @category.Id</p>
+
+					<div class="form-actions">
+						<a asp-controller="AdminCategories" asp-action="Edit" asp-route-id="@category.Id"
+							 class="button-secondary">Edit</a>
+
+						<a asp-controller="AdminCategories" asp-action="Delete" asp-route-id="@category.Id"
+							 class="button-danger">Delete</a>
+					</div>
+				</article>
+			}
+		</div>
+	}
+</section>

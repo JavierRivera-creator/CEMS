@@ -1,0 +1,43 @@
+@model CampusEvents.ViewModels.CategoryDeleteViewModel
+
+@{
+	ViewData["Title"] = "Delete Category";
+}
+
+<section class="event-detail">
+	<h1>Delete Category</h1>
+
+	<p>Category: <strong>@Model.Name</strong></p>
+	<p>Category ID: @Model.Id</p>
+
+	@if (Model.IsInUse)
+	{
+		<p class="error-message" role="alert">
+			This Category is in use and cannot be deleted.
+			Events must be reassigned before this Category can be removed.
+		</p>
+	}
+	else
+	{
+		<p>Are you sure you want to permanently delete this Category?</p>
+
+		<form asp-controller="AdminCategories" asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+			@Html.AntiForgeryToken()
+
+			<div class="form-actions">
+				<button type="submit" class="button-danger">
+					Confirm Delete
+				</button>
+
+				<a asp-controller="AdminCategories" asp-action="Index" class="button-secondary">Cancel</a>
+			</div>
+		</form>
+	}
+
+	@if (Model.IsInUse)
+	{
+		<p>
+			<a asp-controller="AdminCategories" asp-action="Index">Return to Categories</a>
+		</p>
+	}
+</section>

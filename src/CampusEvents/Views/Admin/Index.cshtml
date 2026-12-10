@@ -1,0 +1,28 @@
+@{
+	ViewData["Title"] = "Administrator Dashboard";
+}
+
+<section class="page-heading">
+	<h1>Administrator Dashboard</h1>
+	<p>Manage events, Organizer access, and event categories.</p>
+</section>
+
+<section class="management-list">
+	<article class="management-card">
+		<h2>Event Oversight</h2>
+		<p>Review all events across the application, including their owners and current statuses.</p>
+		<a asp-controller="Admin" asp-action="Events" class="button-primary">Manage Events</a>
+	</article>
+
+	<article class="management-card">
+		<h2>Organizer Access</h2>
+		<p>Grant or remove the Organizer role for existing accounts.</p>
+		<a asp-controller="AdminUsers" asp-action="Index" class="button-primary">Manage Organizer Access</a>
+	</article>
+
+	<article class="management-card">
+		<h2>Category Management</h2>
+		<p>Create, edit, and safely delete event categories.</p>
+		<a asp-controller="AdminCategories" asp-action="Index" class="button-primary">Manage Categories</a>
+	</article>
+</section>

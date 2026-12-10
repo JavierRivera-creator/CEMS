@@ -1,0 +1,28 @@
+@model CampusEvents.ViewModels.CategoryInputModel
+
+@{
+	ViewData["Title"] = "Edit Category";
+}
+
+<section class="page-heading">
+	<h1>Edit Category</h1>
+	<p>Update the category name.</p>
+</section>
+
+<form asp-controller="AdminCategories" asp-action="Edit" asp-route-id="@ViewContext.RouteData.Values["id"]"
+			method="post" class="event-form">
+	@Html.AntiForgeryToken()
+
+	<div asp-validation-summary="ModelOnly" class="error-message" role="alert"></div>
+
+	<div class="form-group">
+		<label asp-for="Name"></label>
+		<input asp-for="Name" maxlength="100" />
+		<span asp-validation-for="Name" class="error-message"></span>
+	</div>
+
+	<div class="form-actions">
+		<button type="submit" class="button-primary">Save Changes</button>
+		<a asp-controller="AdminCategories" asp-action="Index" class="button-secondary">Cancel</a>
+	</div>
+</form>

@@ -1,0 +1,27 @@
+@model CampusEvents.ViewModels.CategoryInputModel
+
+@{
+	ViewData["Title"] = "Create Category";
+}
+
+<section class="page-heading">
+	<h1>Create Category</h1>
+	<p>Add a category that Organizers can assign to events.</p>
+</section>
+
+<form asp-controller="AdminCategories" asp-action="Create" method="post" class="event-form">
+	@Html.AntiForgeryToken()
+
+	<div asp-validation-summary="ModelOnly" class="error-message" role="alert"></div>
+
+	<div class="form-group">
+		<label asp-for="Name"></label>
+		<input asp-for="Name" maxlength="100" />
+		<span asp-validation-for="Name" class="error-message"></span>
+	</div>
+
+	<div class="form-actions">
+		<button type="submit" class="button-primary">Create Category</button>
+		<a asp-controller="AdminCategories" asp-action="Index" class="button-secondary">Cancel</a>
+	</div>
+</form>

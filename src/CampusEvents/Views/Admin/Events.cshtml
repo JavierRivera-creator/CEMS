@@ -1,0 +1,129 @@
+@model CampusEvents.ViewModels.AdminEventsViewModel
+@inject TimeProvider TimeProvider
+
+@{
+	ViewData["Title"] = "Event Oversight";
+
+	var now = TimeProvider.GetLocalNow().DateTime;
+	var firstResult = Model.TotalCount == 0
+			? 0
+			: ((Model.CurrentPage - 1) * Model.PageSize) + 1;
+	var lastResult = firstResult + Model.Events.Count - 1;
+}
+
+<section class="page-heading">
+	<h1>Event Oversight</h1>
+	<p>Review and manage events across all Organizers.</p>
+	<p><a asp-controller="Admin" asp-action="Index">Back to Administrator Dashboard</a></p>
+</section>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+	<p class="status-message" role="status">@successMessage</p>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+	<p class="error-message" role="alert">@errorMessage</p>
+}
+
+<section aria-labelledby="event-results-heading">
+	<h2 id="event-results-heading">All Events</h2>
+
+	@if (Model.TotalCount == 0)
+	{
+		<p>No events have been created.</p>
+	}
+	else
+	{
+		<p>
+			Showing @firstResult–@lastResult of @Model.TotalCount events.
+		</p>
+
+		<form asp-controller="Admin" asp-action="Events" method="get" class="event-form">
+			<div class="form-group">
+				<label for="pageSize">Events per page</label>
+				<select id="pageSize" name="pageSize">
+					@foreach (var size in Model.PageSizeOptions)
+					{
+						if (size == Model.PageSize)
+						{
+							<option value="@size" selected>@size</option>
+						}
+						else
+						{
+							<option value="@size">@size</option>
+						}
+					}
+				</select>
+			</div>
+
+			<div class="form-actions">
+				<button type="submit" class="button-secondary">Apply</button>
+			</div>
+		</form>
+
+		<div class="management-list">
+			@foreach (var eventItem in Model.Events)
+			{
+				<article class="management-card">
+					<h3>@eventItem.Title</h3>
+
+					<p>@eventItem.Description</p>
+
+					<ul>
+						<li><strong>Event ID:</strong> @eventItem.Id</li>
+						<li><strong>Category:</strong> @eventItem.Category.Name</li>
+						<li><strong>Organizer:</strong> @eventItem.Organizer.DisplayName (@eventItem.Organizer.Email)</li>
+						<li><strong>Location:</strong> @eventItem.Location</li>
+						<li><strong>Starts:</strong> @eventItem.StartDateTime.ToString("f")</li>
+						<li><strong>Ends:</strong> @eventItem.EndDateTime.ToString("f")</li>
+						<li><strong>Capacity:</strong> @eventItem.Capacity</li>
+						<li><strong>Status:</strong> @eventItem.Status</li>
+					</ul>
+
+					@if (eventItem.Status == EventStatus.Published &&
+							 eventItem.StartDateTime > now)
+					{
+						<form asp-controller="Admin" asp-action="CancelEvent" asp-route-id="@eventItem.Id" method="post">
+							<input type="hidden" name="page" value="@Model.CurrentPage" />
+							<input type="hidden" name="pageSize" value="@Model.PageSize" />
+							<button type="submit" class="button-danger">
+								Cancel Event
+							</button>
+						</form>
+					}
+					else if (eventItem.Status == EventStatus.Published)
+					{
+						<p>This event has already started and cannot be cancelled.</p>
+					}
+				</article>
+			}
+		</div>
+
+		@if (Model.TotalPages > 1)
+		{
+			<nav aria-label="Event result pages">
+				<p>Page @Model.CurrentPage of @Model.TotalPages</p>
+
+				<div class="form-actions">
+					@if (Model.CurrentPage > 1)
+					{
+						<a class="button-secondary" asp-controller="Admin" asp-action="Events" asp-route-page="@(Model.CurrentPage - 1)"
+							 asp-route-pageSize="@Model.PageSize">
+							Previous
+						</a>
+					}
+
+					@if (Model.CurrentPage < Model.TotalPages)
+					{
+						<a class="button-secondary" asp-controller="Admin" asp-action="Events" asp-route-page="@(Model.CurrentPage + 1)"
+							 asp-route-pageSize="@Model.PageSize">
+							Next
+						</a>
+					}
+				</div>
+			</nav>
+		}
+	}
+</section>
