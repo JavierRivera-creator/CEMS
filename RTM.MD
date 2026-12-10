@@ -2,7 +2,7 @@
 
 **Project:** Campus Events Management System (CEMS)
 **SRS Version:** 1.4.0
-**Lessons:** 01, 02, 03, 04, 05, 06, 07, and 08
+**Lessons:** 01, 02, 03, 04, 05, 06, 07, 08, and 09
 **Status:** In Progress
 **Last Updated:** December 10, 2026
 
@@ -257,5 +257,74 @@
 - Manual verification recorded in Lesson 06 covers Organizer management, Publish, public discovery, Details, Cancel, Cancelled visibility, Draft and Published editing, Cancelled edit restrictions, Delete confirmation and Draft deletion.
 - Lesson 08 manual verification covers administrative navigation, event oversight, pagination, cancellation, Organizer role management, category management and registration access rules.
 - Accessibility, responsive behavior and remaining acceptance checks still require verification.
+
+
+## Lesson 09 - Hardening, Regression Testing, and Release Engineering
+
+| Verification | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| Solution build | Application and test projects compile | Build succeeded | PASS |
+| Automated regression suite | All existing automated tests pass | 82 passed, 0 failed, 0 skipped | PASS |
+| Generic error handling | Production errors display a generic error page without exposing exception details | HomeController.Error and shared Error view implemented | IMPLEMENTED - AUTOMATED VERIFICATION PENDING |
+| HTTP Strict Transport Security | HSTS enabled outside Development | Configured in Program.cs | IMPLEMENTED |
+| Account POST rate limiting | Login and Register POST requests limited to 5 requests per minute per path and remote IP | Named fixed-window policy account-post configured; queue disabled and HTTP 429 response configured | IMPLEMENTED - AUTOMATED VERIFICATION PENDING |
+| Identity lockout | Five failed login attempts trigger a 15-minute lockout | Existing Identity lockout configuration preserved; lockoutOnFailure enabled | IMPLEMENTED |
+| HTTP logging | Only method, path, status code and duration are logged | HttpLogging allowlist configured; headers, query strings, cookies and bodies excluded | IMPLEMENTED |
+| Logging operations policy | Production sink, access permissions and retention period documented with assigned owners | Decisions remain pending | NOT VERIFIED |
+| Authorization and ownership | Existing role and Organizer ownership rules remain enforced | Existing authorization rules retained; regression suite passed | PASS - REGRESSION |
+| Antiforgery protection | State-changing forms require antiforgery validation | Existing protected POST workflows retained | PASS - REGRESSION |
+| Event write coordination | Concurrent event and registration mutations coordinate through SQL Server row locks | EventWriteLock uses UPDLOCK and HOLDLOCK; registration and lifecycle mutation workflows use transactions | IMPLEMENTED - DEDICATED STRESS TEST PENDING |
+| Production readiness documentation | Production configuration, database principals, secrets and Data Protection custody documented | Production-Readiness.md created; deployment-specific decisions remain pending | DOCUMENTED - NOT APPROVED |
+| Operations procedure | Release, database changes, rollback and handoff procedures documented | Operations-SOP.md created | DOCUMENTED |
+| Incident response | Recovery and security incident procedures documented | Recovery-and-Incident-Response.md created | DOCUMENTED |
+| Dependency and secret review | Dependencies and tracked files reviewed for vulnerabilities and exposed secrets | Final audit evidence pending | NOT VERIFIED |
+| Accessibility and responsive verification | Keyboard navigation, accessibility and narrow viewport behavior verified | Manual verification pending | NOT VERIFIED |
+| Browser compatibility | Application verified in at least two major desktop browsers | Manual verification pending | NOT VERIFIED |
+| Performance verification | Representative workload tested with up to 500 Events and 2,000 current Registrations | Performance measurements pending | NOT VERIFIED |
+| CI and Release artifact | CI checks, Release build artifact and checksum produced | Release pipeline and artifact evidence pending | NOT VERIFIED |
+| Production deployment | Production deployment and live acceptance completed | Deferred to Lesson 10 | NOT APPLICABLE - DEFERRED |
+
+## Lesson 09 - Traceability Addendum
+
+| SRS Reference | Requirement / Description | Implementation Evidence | Status |
+|---|---|---|---|
+| NFR-SEC | Generic error handling and protection of internal exception details | HomeController.Error and shared Error view | IMPLEMENTED |
+| NFR-SEC | Bounded protection against repeated account POST requests | Named account-post fixed-window rate limiter and AccountController attributes | IMPLEMENTED |
+| NFR-SEC | Authentication lockout | ASP.NET Core Identity lockout configuration and lockoutOnFailure | IMPLEMENTED |
+| NFR-SEC | Restricted HTTP request logging | HttpLoggingOptions allowlist and combined request logging | IMPLEMENTED |
+| NFR-SEC | Authorization, ownership and antiforgery regression | Existing authorization policies, owner-scoped mutations and protected POST actions | VERIFIED BY REGRESSION SUITE |
+| NFR-REL | Coordination of concurrent event and registration mutations | EventWriteLock, SQL Server UPDLOCK/HOLDLOCK and transactional mutation workflows | IMPLEMENTED - STRESS TEST PENDING |
+| NFR-OPS | Production readiness and operational procedures | Production-Readiness.md and Operations-SOP.md | DOCUMENTED - DECISIONS PENDING |
+| NFR-OPS | Recovery and incident response | Recovery-and-Incident-Response.md | DOCUMENTED |
+| AC-012 | Production deployment and live acceptance | Deferred to Lesson 10 | NOT VERIFIED |
+
+## Updated Outstanding Work
+
+- Complete dedicated SQL Server concurrent-writer stress verification.
+- Verify production error handling, account rate limiting and restricted logging behavior with controlled tests.
+- Complete dependency, secret and tracked-file security audit.
+- Decide production logging sink, access permissions and retention ownership.
+- Define production database runtime and migration principals, secrets management and Data Protection key custody.
+- Complete accessibility, responsive and two-browser manual verification.
+- Measure representative performance with up to 500 Events and 2,000 current Registrations.
+- Complete CI verification and generate the Release artifact and checksum.
+- Confirm whether the EnforceCategoryNameUniqueness migration has been applied to the main development database.
+- Complete Lesson 10 deployment, production verification and final acceptance testing.
+
+## Lesson 09 Notes
+
+- The application remains on .NET 10, consistent with the existing solution and installed SDK.
+- The automated regression suite completed with 82 passed and 0 failed.
+- Event write coordination was added to registration creation, registration cancellation, Organizer lifecycle mutations and Administrator cancellation.
+- The new EventWriteLock helper uses parameterized SQL through EF Core and must execute inside an active transaction.
+- The regression suite passing does not establish that dedicated concurrent-writer stress testing has been completed.
+- HTTP logging is configured to exclude headers, query strings, cookies and request bodies.
+- Production logging storage, access and retention decisions have not been approved.
+- Production database principals, hosting configuration, secrets management, Data Protection custody and deployment timezone remain unresolved.
+- The production-readiness documents describe required procedures and outstanding decisions; they do not establish production approval.
+- The main development database was not intentionally migrated as part of Lesson 09.
+- The EnforceCategoryNameUniqueness migration was generated and reviewed previously; its application to the main development database remains to be confirmed.
+- Production deployment and live acceptance are deferred to Lesson 10.
+- All verification results reflect the local development environment.
 
 **Last Updated:** December 10, 2026

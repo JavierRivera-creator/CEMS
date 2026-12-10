@@ -1,10 +1,10 @@
 
 using CampusEvents.Models;
-using CampusEvents.Security;
 using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CampusEvents.Controllers;
 
@@ -21,117 +21,111 @@ public class AccountController : Controller
 		_signInManager = signInManager;
 	}
 
-	[AllowAnonymous]
 	[HttpGet]
-	public IActionResult Register(string? returnUrl = null)
+	[AllowAnonymous]
+	public IActionResult Register()
 	{
-		ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
 		return View();
 	}
 
-	[AllowAnonymous]
 	[HttpPost]
+	[AllowAnonymous]
+	[EnableRateLimiting("account-post")]
 	[ValidateAntiForgeryToken]
-	public async Task<IActionResult> Register(
-			RegisterViewModel model,
-			string? returnUrl = null)
+	public async Task<IActionResult> Register(RegisterViewModel model)
 	{
-		ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
-
 		if (!ModelState.IsValid)
+		{
 			return View(model);
+		}
+
+		var existingUser =
+				await _userManager.FindByEmailAsync(model.Email);
+
+		if (existingUser is not null)
+		{
+			ModelState.AddModelError(
+					string.Empty,
+					"An account with this email already exists.");
+
+			return View(model);
+		}
 
 		var user = new ApplicationUser
 		{
-			UserName = model.Email.Trim(),
-			Email = model.Email.Trim(),
-			DisplayName = model.DisplayName.Trim()
+			UserName = model.Email,
+			Email = model.Email,
+			DisplayName = model.DisplayName
 		};
 
-		var result = await _userManager.CreateAsync(user, model.Password);
+		var result = await _userManager.CreateAsync(
+				user,
+				model.Password);
 
 		if (result.Succeeded)
 		{
 			var roleResult = await _userManager.AddToRoleAsync(
 					user,
-					RoleNames.Participant);
+					"Participant");
 
 			if (!roleResult.Succeeded)
 			{
-				await _userManager.DeleteAsync(user);
+				foreach (var error in roleResult.Errors)
+				{
+					ModelState.AddModelError(
+							string.Empty,
+							error.Description);
+				}
 
-				ModelState.AddModelError(
-						string.Empty,
-						"The account could not be assigned the Participant role. Please try again.");
+				await _userManager.DeleteAsync(user);
 
 				return View(model);
 			}
 
-			await _signInManager.SignInAsync(user, isPersistent: false);
+			await _signInManager.SignInAsync(
+					user,
+					isPersistent: false);
 
-			return LocalRedirect(GetSafeReturnUrl(returnUrl));
+			return RedirectToAction("Index", "Events");
 		}
 
 		foreach (var error in result.Errors)
 		{
 			ModelState.AddModelError(
 					string.Empty,
-					error.Code == "DuplicateUserName" ||
-					error.Code == "DuplicateEmail"
-							? "An account with this email already exists."
-							: error.Description);
+					error.Description);
 		}
 
 		return View(model);
 	}
 
-	[AllowAnonymous]
 	[HttpGet]
-	public IActionResult Login(string? returnUrl = null)
+	[AllowAnonymous]
+	public IActionResult Login()
 	{
-		ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
 		return View();
 	}
 
-	[AllowAnonymous]
 	[HttpPost]
+	[AllowAnonymous]
+	[EnableRateLimiting("account-post")]
 	[ValidateAntiForgeryToken]
-	public async Task<IActionResult> Login(
-			LoginViewModel model,
-			string? returnUrl = null)
+	public async Task<IActionResult> Login(LoginViewModel model)
 	{
-		ViewData["ReturnUrl"] = GetSafeReturnUrl(returnUrl);
-
 		if (!ModelState.IsValid)
-			return View(model);
-
-		var user = await _userManager.FindByEmailAsync(model.Email.Trim());
-
-		if (user is null || string.IsNullOrWhiteSpace(user.UserName))
 		{
-			ModelState.AddModelError(
-					string.Empty,
-					"Invalid login attempt.");
-
 			return View(model);
 		}
 
 		var result = await _signInManager.PasswordSignInAsync(
-				user.UserName,
+				model.Email,
 				model.Password,
-				model.RememberMe,
+				isPersistent: false,
 				lockoutOnFailure: true);
 
 		if (result.Succeeded)
-			return LocalRedirect(GetSafeReturnUrl(returnUrl));
-
-		if (result.IsLockedOut)
 		{
-			ModelState.AddModelError(
-					string.Empty,
-					"This account is temporarily locked. Please try again later.");
-
-			return View(model);
+			return RedirectToAction("Index", "Events");
 		}
 
 		ModelState.AddModelError(
@@ -141,27 +135,20 @@ public class AccountController : Controller
 		return View(model);
 	}
 
-	[Authorize]
 	[HttpPost]
+	[Authorize]
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> Logout()
 	{
 		await _signInManager.SignOutAsync();
+
 		return RedirectToAction("Index", "Events");
 	}
 
-	[AllowAnonymous]
 	[HttpGet]
+	[AllowAnonymous]
 	public IActionResult AccessDenied()
 	{
 		return View();
-	}
-
-	private string GetSafeReturnUrl(string? returnUrl)
-	{
-		return !string.IsNullOrWhiteSpace(returnUrl) &&
-					 Url.IsLocalUrl(returnUrl)
-				? returnUrl
-				: Url.Content("~/Events");
 	}
 }

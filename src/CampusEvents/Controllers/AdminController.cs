@@ -2,6 +2,7 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
 using CampusEvents.Security;
+using CampusEvents.Services;
 using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -104,52 +105,60 @@ public class AdminController : Controller
 			int? pageSize = null)
 	{
 		var selectedPageSize =
-				pageSize.HasValue && AllowedPageSizes.Contains(pageSize.Value)
+				pageSize.HasValue &&
+				AllowedPageSizes.Contains(pageSize.Value)
 						? pageSize.Value
 						: DefaultPageSize;
 
 		var selectedPage = Math.Max(1, page.GetValueOrDefault(1));
 
-		var eventItem = await _context.Events
-				.SingleOrDefaultAsync(item => item.Id == id);
+		var returnRoute = new
+		{
+			page = selectedPage,
+			pageSize = selectedPageSize
+		};
+
+		await using var transaction =
+				await _context.Database.BeginTransactionAsync();
+
+		var eventItem = await EventWriteLock.LoadAsync(_context, id);
 
 		if (eventItem is null)
 		{
+			await transaction.RollbackAsync();
 			return NotFound();
 		}
 
 		if (eventItem.Status != EventStatus.Published)
 		{
+			await transaction.RollbackAsync();
+
 			TempData["ErrorMessage"] =
 					"Only a Published Event can be cancelled.";
 
-			return RedirectToAction(
-					nameof(Events),
-					new { page = selectedPage, pageSize = selectedPageSize });
+			return RedirectToAction(nameof(Events), returnRoute);
 		}
 
-		var now = _timeProvider.GetLocalNow().DateTime;
-
-		if (eventItem.StartDateTime <= now)
+		if (eventItem.StartDateTime <=
+				_timeProvider.GetLocalNow().DateTime)
 		{
+			await transaction.RollbackAsync();
+
 			TempData["ErrorMessage"] =
 					"A Published Event can be cancelled only before it starts.";
 
-			return RedirectToAction(
-					nameof(Events),
-					new { page = selectedPage, pageSize = selectedPageSize });
+			return RedirectToAction(nameof(Events), returnRoute);
 		}
 
 		eventItem.Status = EventStatus.Cancelled;
 
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
 
 		TempData["SuccessMessage"] =
 				"The Event was cancelled. Its Organizer ownership was preserved.";
 
-		return RedirectToAction(
-				nameof(Events),
-				new { page = selectedPage, pageSize = selectedPageSize });
+		return RedirectToAction(nameof(Events), returnRoute);
 	}
 
 	private IActionResult InvalidPageSize()

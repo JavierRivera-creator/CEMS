@@ -2,6 +2,7 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
 using CampusEvents.Security;
+using CampusEvents.Services;
 using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -44,7 +45,8 @@ public class EventsController : Controller
 		_logger.LogInformation("Loading Published upcoming CEMS events.");
 
 		if (Request.Query.ContainsKey(nameof(pageSize)) &&
-				(!pageSize.HasValue || !AllowedPageSizes.Contains(pageSize.Value)))
+				(!pageSize.HasValue ||
+				 !AllowedPageSizes.Contains(pageSize.Value)))
 		{
 			Response.StatusCode = StatusCodes.Status400BadRequest;
 
@@ -212,7 +214,8 @@ public class EventsController : Controller
 			return Challenge();
 		}
 
-		var hasAdministratorAccess = User.IsInRole(RoleNames.Administrator);
+		var hasAdministratorAccess =
+				User.IsInRole(RoleNames.Administrator);
 
 		var eventInfo = await _context.Events
 				.AsNoTracking()
@@ -309,7 +312,8 @@ public class EventsController : Controller
 		_context.Events.Add(eventItem);
 		await _context.SaveChangesAsync();
 
-		TempData["SuccessMessage"] = "Your event was created as a Draft.";
+		TempData["SuccessMessage"] =
+				"Your event was created as a Draft.";
 
 		return RedirectToAction(nameof(Manage));
 	}
@@ -326,27 +330,33 @@ public class EventsController : Controller
 			return Challenge();
 		}
 
-		var eventItem = await _context.Events.SingleOrDefaultAsync(item =>
-				item.Id == id &&
-				item.OrganizerId == organizer.Id);
+		await using var transaction =
+				await _context.Database.BeginTransactionAsync();
 
-		if (eventItem is null)
+		var eventItem = await EventWriteLock.LoadAsync(_context, id);
+
+		if (eventItem is null ||
+				eventItem.OrganizerId != organizer.Id)
 		{
+			await transaction.RollbackAsync();
 			return EventNotFound();
 		}
 
 		if (eventItem.Status != EventStatus.Draft)
 		{
+			await transaction.RollbackAsync();
+
 			TempData["ErrorMessage"] =
 					"Only Draft events can be published.";
 
 			return RedirectToAction(nameof(Manage));
 		}
 
-		var now = _timeProvider.GetLocalNow().DateTime;
-
-		if (eventItem.StartDateTime <= now)
+		if (eventItem.StartDateTime <=
+				_timeProvider.GetLocalNow().DateTime)
 		{
+			await transaction.RollbackAsync();
+
 			TempData["ErrorMessage"] =
 					"An event can only be published before its start date and time.";
 
@@ -356,6 +366,7 @@ public class EventsController : Controller
 		eventItem.Status = EventStatus.Published;
 
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
 
 		TempData["SuccessMessage"] =
 				"Your event was published successfully.";
@@ -375,27 +386,33 @@ public class EventsController : Controller
 			return Challenge();
 		}
 
-		var eventItem = await _context.Events.SingleOrDefaultAsync(item =>
-				item.Id == id &&
-				item.OrganizerId == organizer.Id);
+		await using var transaction =
+				await _context.Database.BeginTransactionAsync();
 
-		if (eventItem is null)
+		var eventItem = await EventWriteLock.LoadAsync(_context, id);
+
+		if (eventItem is null ||
+				eventItem.OrganizerId != organizer.Id)
 		{
+			await transaction.RollbackAsync();
 			return EventNotFound();
 		}
 
 		if (eventItem.Status != EventStatus.Published)
 		{
+			await transaction.RollbackAsync();
+
 			TempData["ErrorMessage"] =
 					"Only Published events can be cancelled.";
 
 			return RedirectToAction(nameof(Manage));
 		}
 
-		var now = _timeProvider.GetLocalNow().DateTime;
-
-		if (eventItem.StartDateTime <= now)
+		if (eventItem.StartDateTime <=
+				_timeProvider.GetLocalNow().DateTime)
 		{
+			await transaction.RollbackAsync();
+
 			TempData["ErrorMessage"] =
 					"An event cannot be cancelled at or after its start date and time.";
 
@@ -405,6 +422,7 @@ public class EventsController : Controller
 		eventItem.Status = EventStatus.Cancelled;
 
 		await _context.SaveChangesAsync();
+		await transaction.CommitAsync();
 
 		TempData["SuccessMessage"] =
 				"Your event was cancelled. Its details remain available.";
@@ -483,8 +501,9 @@ public class EventsController : Controller
 		if (ModelState.IsValid &&
 				eventItem.Status == EventStatus.Published)
 		{
-			var currentRegistrationCount = await _context.Registrations
-					.CountAsync(registration => registration.EventId == id);
+			var currentRegistrationCount =
+					await _context.Registrations.CountAsync(
+							registration => registration.EventId == id);
 
 			if (model.Capacity!.Value < currentRegistrationCount)
 			{
@@ -563,7 +582,8 @@ public class EventsController : Controller
 				id,
 				organizer.Id);
 
-		if (eventItem is null || eventItem.Status != EventStatus.Draft)
+		if (eventItem is null ||
+				eventItem.Status != EventStatus.Draft)
 		{
 			await transaction.RollbackAsync();
 			return EventNotFound();
@@ -594,16 +614,18 @@ public class EventsController : Controller
 	}
 
 	private async Task<Event?> LoadOwnedEventForUpdateAsync(
-			int eventId,
+			int id,
 			string organizerId)
 	{
-		return await _context.Events
-				.FromSqlInterpolated(
-						$"SELECT * FROM [Events] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {eventId} AND [OrganizerId] = {organizerId}")
-				.SingleOrDefaultAsync();
+		var eventItem = await EventWriteLock.LoadAsync(_context, id);
+
+		return eventItem?.OrganizerId == organizerId
+				? eventItem
+				: null;
 	}
 
-	private async Task PopulateCategoryOptionsAsync(EventInputModel model)
+	private async Task PopulateCategoryOptionsAsync(
+			EventInputModel model)
 	{
 		var categories = await _context.Categories
 				.AsNoTracking()
@@ -619,13 +641,15 @@ public class EventsController : Controller
 
 	private async Task ValidateCategoryAsync(EventInputModel model)
 	{
-		if (!model.CategoryId.HasValue || model.CategoryId.Value <= 0)
+		if (!model.CategoryId.HasValue ||
+				model.CategoryId.Value <= 0)
 		{
 			return;
 		}
 
 		var categoryExists = await _context.Categories
-				.AnyAsync(category => category.Id == model.CategoryId.Value);
+				.AnyAsync(category =>
+						category.Id == model.CategoryId.Value);
 
 		if (!categoryExists)
 		{
