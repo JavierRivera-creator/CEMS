@@ -1,10 +1,10 @@
-﻿# Requirements Traceability Matrix (RTM)
+# Requirements Traceability Matrix (RTM)
 
 **Project:** Campus Events Management System (CEMS)
 **SRS Version:** 1.4.0
-**Lessons:** 01, 02, 03, 04, 05, 06, 07, 08, and 09
+**Lessons:** 01, 02, 03, 04, 05, 06, 07, 08, 09, and 10
 **Status:** In Progress
-**Last Updated:** December 10, 2026
+**Last Updated:** December 11, 2026
 
 ## Traceability Matrix
 
@@ -258,7 +258,6 @@
 - Lesson 08 manual verification covers administrative navigation, event oversight, pagination, cancellation, Organizer role management, category management and registration access rules.
 - Accessibility, responsive behavior and remaining acceptance checks still require verification.
 
-
 ## Lesson 09 - Hardening, Regression Testing, and Release Engineering
 
 | Verification | Expected Result | Actual Result | Status |
@@ -327,4 +326,145 @@
 - Production deployment and live acceptance are deferred to Lesson 10.
 - All verification results reflect the local development environment.
 
-**Last Updated:** December 10, 2026
+## Lesson 10 - Cloud Deployment, DevOps, and Midterm Delivery
+
+| Verification | Expected Result | Actual Result | Status |
+|---|---|---|---|
+| Solution Release build | Application and test projects compile in Release configuration | Local Release build completed successfully | PASS |
+| Release regression suite | All automated tests pass in Release configuration | 82 passed, 0 failed, 0 skipped; duration approximately 184.4 seconds | PASS |
+| Release publish | Application is published using the actual CEMS project path and .NET 10 target | `dotnet publish src\CampusEvents\CampusEvents.csproj -c Release` completed successfully | PASS |
+| GitHub repository | Lesson 10 source and workflow are available in the remote repository | Repository configured; `main` and `lesson-10` branches pushed | PASS |
+| GitHub Actions CI workflow | CI runs on the Windows runner with .NET 10 and SQL Server LocalDB | `.github/workflows/cems-ci.yml` created and successfully executed | PASS |
+| CI relational and HTTP tests | Full relational and HTTP integration test suite runs without skipping database tests | GitHub Actions run reported 82 passing tests | PASS |
+| CI execution | Workflow completes successfully | Green GitHub Actions result; approximately 5 minutes and 42 seconds | PASS |
+| CI test evidence | Test results are retained as a workflow artifact | Test-results artifact uploaded by the workflow | PASS |
+| CI Release artifact | Tested Release output is packaged and uploaded | `cems-release` artifact uploaded by the workflow | PASS |
+| Release checksum generation | SHA-256 checksum is generated for the CI Release ZIP | `cems-release.sha256` included with the Release artifact | PASS |
+| Downloaded artifact integrity | Downloaded ZIP matches the accompanying SHA-256 file | Local `certutil` hash matched the checksum file | PASS |
+| Release artifact checksum | Exact SHA-256 value recorded | `BB47C7D50D2852DB46287C30118D81807B97448160854054AAA6EEA04F2D548F` | VERIFIED |
+| Project traceability documentation | Lesson 10 evidence and acceptance status are documented | `docs/Project1-Traceability.md` created | DOCUMENTED |
+| Deployment architecture | Deployment approaches, trust boundaries and target architecture are documented | `docs/Deployment-Architecture.md` created | DOCUMENTED |
+| Demo and architectural defense | Demonstration sequence, defense topics and outstanding evidence are documented | `docs/Lesson-10-Demo-and-Defense.md` created | DOCUMENTED |
+| Deployment strategy comparison | Manual, hybrid CI/CD, automated infrastructure and AI-assisted approaches are evaluated | Comparison documented in Deployment-Architecture.md | DOCUMENTED |
+| Infrastructure as Code | Reproducible infrastructure definition is implemented and validated | No executable Bicep deployment has been created or validated | NOT IMPLEMENTED |
+| GitHub deployment workflow | Deployment workflow reuses CI, verifies the artifact and deploys through OIDC | `.github/workflows/cems-deploy-azure.yml` has not been created or executed | BLOCKED |
+| Azure subscription | Authorized Azure subscription is available | Azure for Students subscription is Active; student credit remains subject to offer limits | VERIFIED |
+| Azure resource group | Dedicated project resource group exists | `rg-cems-student` created | PASS |
+| Azure SQL resource | SQL logical server and database are provisioned in an authorized region | Creation attempts blocked by subscription region and capacity restrictions; no Azure SQL database created | BLOCKED |
+| Azure App Service | Application hosting resource is provisioned | No App Service created | NOT IMPLEMENTED |
+| Production connection string | Production connection string is securely configured in the hosting environment | No production database or hosting environment exists | NOT VERIFIED |
+| Database migration identity | Separate, limited migration authority is configured and tested | No production migration identity configured | NOT VERIFIED |
+| Database runtime identity | Application uses a restricted SQL runtime principal | No production SQL runtime principal configured | NOT VERIFIED |
+| GitHub OIDC | GitHub Actions authenticates to Azure without a stored publish profile or client secret | No Azure federated credential or deployment identity configured | NOT IMPLEMENTED |
+| Production Administrator bootstrap | A safe production Administrator provisioning procedure is implemented and verified | No production environment or bootstrap procedure executed | NOT VERIFIED |
+| HTTPS and public endpoint | Deployed application is accessible through a public HTTPS URL | No public deployment URL exists | NOT VERIFIED |
+| Production migration | Reviewed migrations are applied to the production database through the approved migration process | No production database exists; no production migration executed | NOT APPLICABLE - BLOCKED |
+| Cloud persistence | Application data persists across deployed application requests and restarts | Cannot be tested without a deployed application and cloud database | NOT VERIFIED |
+| Live acceptance | Required workflows are demonstrated on the deployed application | No live deployment exists | NOT VERIFIED |
+| Recovery rehearsal | Backup and recovery procedures are exercised against an authorized deployment | No production or cloud database recovery rehearsal completed | NOT VERIFIED |
+| Cost and resource review | Actual cloud resources and recurring costs are reviewed before deployment | Resource creation remains blocked; no production resources or recurring hosting costs established | PENDING |
+
+## Lesson 10 - Traceability Addendum
+
+| SRS Reference | Requirement / Description | Implementation Evidence | Status |
+|---|---|---|---|
+| AC-009 / AC-010 | Automated build and regression quality gate | GitHub Actions CI workflow; Release build and 82 passing tests | VERIFIED |
+| AC-010 | Repeatable CI execution and retained test evidence | Successful GitHub Actions run and uploaded test-results artifact | VERIFIED |
+| AC-010 | Release artifact integrity | CI-generated ZIP and SHA-256 checksum; downloaded checksum independently verified | VERIFIED |
+| AC-012 | Cloud deployment and live application acceptance | No Azure SQL database, App Service, deployment workflow, or public URL exists | NOT VERIFIED - BLOCKED |
+| AC-012 | Production persistence and live workflow verification | Requires an operational cloud deployment and database | NOT VERIFIED |
+| AC-013 | Production readiness and operational documentation | Production-Readiness.md, Operations-SOP.md, Recovery-and-Incident-Response.md, Deployment-Architecture.md and Lesson-10-Demo-and-Defense.md | DOCUMENTED - IMPLEMENTATION AND ACCEPTANCE PENDING |
+| NFR-OPS | Deployment architecture and operational authority boundaries | Deployment-Architecture.md documents intended identities, responsibilities and deployment controls | DOCUMENTED |
+| NFR-SEC | Secure deployment credentials and federated deployment identity | OIDC design documented; Azure identity and federation not configured | NOT IMPLEMENTED |
+| NFR-REL | Release artifact integrity and reproducibility | GitHub Actions Release artifact and verified SHA-256 checksum | VERIFIED FOR CI ARTIFACT |
+| NFR-REL | Production database backup and recovery | Recovery procedures documented; cloud recovery rehearsal not performed | DOCUMENTED - NOT VERIFIED |
+| NFR-OPS | Production hosting, logging, secrets and database operations | Operational documents describe required decisions; production resources and owners remain unresolved | DOCUMENTED - NOT APPROVED |
+
+## Lesson 10 Notes
+
+- The application remains on .NET 10. Lesson 10 sample references to .NET 11 and alternative project paths were adapted to the actual CEMS solution structure.
+- The actual solution is `CEMS.slnx`; the application project is `src\CampusEvents\CampusEvents.csproj`; the test project is `tests\CampusEvents.Tests\CampusEvents.Tests.csproj`.
+- The Release regression suite completed with 82 passed, 0 failed and 0 skipped.
+- GitHub Actions CI uses a Windows runner and SQL Server LocalDB so relational and HTTP integration tests are executed rather than skipped.
+- The successful GitHub Actions run completed in approximately 5 minutes and 42 seconds and uploaded test evidence and the Release artifact.
+- The downloaded CI Release ZIP was checked with `certutil -hashfile cems-release.zip SHA256`. Its resulting hash matched the value in `cems-release.sha256`.
+- The verified downloaded artifact checksum is `BB47C7D50D2852DB46287C30118D81807B97448160854054AAA6EEA04F2D548F`.
+- The checksum verifies the integrity of the downloaded artifact against its accompanying checksum file. It does not prove that the artifact has been deployed or accepted in a production environment.
+- The local Release ZIP created before the GitHub Actions run is a separate artifact. The CI-generated ZIP is the artifact used as the Lesson 10 CI evidence.
+- The GitHub repository contains the CI workflow `.github/workflows/cems-ci.yml`. A successful CI run does not establish that a deployment workflow exists.
+- The Azure for Students subscription is Active. Student subscription credits and free-service offers remain subject to subscription-specific regional, capacity and quota restrictions.
+- The resource group `rg-cems-student` was created. Attempts to create Azure SQL resources were blocked by subscription deployment-region and service-capacity restrictions.
+- The Azure policy displayed the allowed deployment locations `spaincentral`, `westus2`, `switzerlandnorth`, `northcentralus` and `francecentral`. Attempts in other regions were rejected by the subscription policy. Additional SQL service-capacity restrictions were also displayed.
+- The Azure SQL creation attempt did not produce a database or logical server. No Azure App Service has been created.
+- A quota increase request was not available under the current student subscription. Upgrading to Pay-As-You-Go was not approved because it could introduce billing obligations.
+- The Azure SQL free-offer configuration displayed no overage billing before the failed deployment attempt. This does not establish that a production database was created or that future cloud services would be free.
+- The current cloud deployment is blocked. No Azure production connection string, SQL runtime identity, migration identity, GitHub OIDC identity, federated credential, deployment workflow or live URL has been configured.
+- No production database migration has been applied. The main development database remains separate from the proposed cloud deployment.
+- No production Administrator account has been bootstrapped. Development seed accounts and development-only credentials must not be exposed or reused as public production credentials.
+- No live cloud persistence, production workflow, HTTPS endpoint, backup restoration or recovery rehearsal has been verified.
+- The documents created for Lesson 10 describe the planned architecture, evidence and outstanding work. Documentation does not substitute for an executed deployment or live acceptance test.
+- Infrastructure as Code remains a documented future implementation approach. No executable Bicep template or automated provisioning workflow has been deployed or validated.
+- The selected deployment direction is a hybrid CI/CD approach: GitHub Actions performs the quality gate and creates a tested Release artifact; a separately authorized deployment stage will be added only after the cloud resources, identities, database and operational controls are available.
+- Azure provisioning and deployment remain deferred until the subscription restrictions can be resolved without accepting unapproved billing risk.
+- AC-012 remains NOT VERIFIED until a real cloud deployment is available and the required live acceptance workflows have been demonstrated.
+- All Lesson 10 verification results currently reflect the local development environment or the successful GitHub Actions CI environment, not a production Azure environment.
+
+## Lesson 10 Supporting Documentation
+
+| Document | Purpose | Status |
+|---|---|---|
+| `docs/Project1-Traceability.md` | Consolidated Project 1 evidence, acceptance status and outstanding requirements | CREATED |
+| `docs/Deployment-Architecture.md` | Deployment approach comparison, target architecture, identity boundaries and cloud deployment decisions | CREATED |
+| `docs/Lesson-10-Demo-and-Defense.md` | Midterm demonstration sequence, architectural defense topics and remaining verification | CREATED |
+| `docs/Production-Readiness.md` | Production configuration, security and hosting readiness requirements | CREATED IN LESSON 09 |
+| `docs/Operations-SOP.md` | Release, database change, rollback and operational handoff procedures | CREATED IN LESSON 09 |
+| `docs/Recovery-and-Incident-Response.md` | Recovery, backup and security incident procedures | CREATED IN LESSON 09 |
+
+## Updated Outstanding Work
+
+- Complete dedicated SQL Server concurrent-writer stress verification.
+- Verify production error handling, account rate limiting and restricted logging behavior with controlled tests.
+- Complete dependency, secret and tracked-file security audit.
+- Decide production logging sink, access permissions and retention ownership.
+- Define production database runtime and migration principals, secrets management and Data Protection key custody.
+- Complete accessibility, responsive and two-browser manual verification.
+- Measure representative performance with up to 500 Events and 2,000 current Registrations.
+- Complete remaining manual verification of Lesson 05 Organizer forms, validation, ownership and accessibility.
+- Complete manual browser verification of Lesson 07 Participant registration, cancellation and capacity display.
+- Confirm whether the EnforceCategoryNameUniqueness migration has been applied to the main development database.
+- Complete any remaining Lesson 10 documentation and final repository verification.
+- Reassess Azure SQL availability in the subscription's permitted regions without upgrading to Pay-As-You-Go or enabling unapproved billing.
+- Provision Azure SQL and App Service only if an eligible, authorized deployment path is available.
+- Configure separate production SQL migration and runtime identities.
+- Configure GitHub OIDC and the deployment workflow only after Azure resources and trust boundaries are ready.
+- Review and apply production migrations only after explicit approval and migration review.
+- Configure production Administrator bootstrap without exposing development seed credentials.
+- Deploy the exact tested CI artifact and verify its checksum before deployment.
+- Verify the public HTTPS URL, authentication, authorization, event workflows and cloud persistence.
+- Complete production backup and recovery rehearsal.
+- Complete live acceptance testing and update AC-012 only when supported by deployment evidence.
+- Prepare and record the required Lesson 10 demonstration and architectural defense.
+
+## Final Lesson 10 Acceptance Status
+
+| Acceptance Area | Current Result |
+|---|---|
+| Local Release build and regression tests | VERIFIED |
+| GitHub Actions CI quality gate | VERIFIED |
+| CI test-results artifact | VERIFIED |
+| CI Release ZIP and checksum | VERIFIED |
+| Downloaded Release artifact integrity | VERIFIED |
+| Lesson 10 architecture and traceability documentation | CREATED |
+| Azure resource group | CREATED |
+| Azure SQL database | BLOCKED |
+| Azure App Service | NOT CREATED |
+| GitHub OIDC deployment identity | NOT CONFIGURED |
+| Azure deployment workflow | NOT CREATED |
+| Public production URL | NOT AVAILABLE |
+| Production database migration | NOT EXECUTED |
+| Live production acceptance | NOT VERIFIED |
+| AC-012 | NOT VERIFIED - BLOCKED |
+
+**Final decision:** The local Release and GitHub Actions CI portions of Lesson 10 have been completed and evidenced. The cloud deployment and live acceptance portions remain blocked by Azure for Students subscription restrictions. The project must not be represented as production-deployed until the Azure resources, deployment identity, database migration, public application endpoint and live acceptance checks have actually been completed.
+
+**Last Updated:** December 11, 2026
